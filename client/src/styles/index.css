@@ -34,35 +34,48 @@
   }
 }
 
-/* Realistic Casino Felt & Tabletop Environments */
+/* Modern Arcade / Neon Dark Tabletop Environments */
 .table-royal {
-  background: radial-gradient(ellipse at 50% 44%, #1e40af 0%, #1d3a8a 34%, #0f2557 68%, #071029 100%);
+  background: radial-gradient(ellipse at 50% 45%, #131a2c 0%, #0d1322 48%, #070a12 100%);
 }
 
 .table-teal {
-  background: radial-gradient(ellipse at 50% 44%, #0f766e 0%, #115e59 36%, #0b3f3c 70%, #031c1b 100%);
+  background: radial-gradient(ellipse at 50% 45%, #10242c 0%, #0a171e 48%, #050a0e 100%);
 }
 
 .table-emerald {
-  background: radial-gradient(ellipse at 50% 44%, #15803d 0%, #166534 36%, #0d4423 70%, #031b0d 100%);
+  background: radial-gradient(ellipse at 50% 45%, #102620 0%, #0a1814 48%, #050b09 100%);
 }
 
 .table-mahogany {
-  background: radial-gradient(ellipse at 50% 44%, #7c2d12 0%, #5c1d0c 38%, #381005 72%, #140502 100%);
+  background: radial-gradient(ellipse at 50% 45%, #231424 0%, #160c18 48%, #09050b 100%);
 }
 
-/* Woven felt grain SVG noise */
-.felt-weave {
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.14'/%3E%3C/svg%3E");
-  mix-blend-mode: overlay;
+/* Lightweight diagonal carbon/grid arcade mesh (pure CSS, 60fps) */
+.arcade-mesh {
+  background-image:
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.025) 0px,
+      rgba(255, 255, 255, 0.025) 1px,
+      transparent 1px,
+      transparent 14px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 255, 255, 0.025) 0px,
+      rgba(255, 255, 255, 0.025) 1px,
+      transparent 1px,
+      transparent 14px
+    );
 }
 
-/* Brushed-gold & mahogany oval table rim */
+/* Subtle cyan/violet neon oval table rim */
 .table-rim {
   box-shadow:
-    inset 0 0 70px rgba(0, 0, 0, 0.65),
-    inset 0 2px 6px rgba(255, 232, 163, 0.35),
-    0 24px 70px rgba(0, 0, 0, 0.75);
+    inset 0 0 36px rgba(139, 92, 246, 0.16),
+    0 0 26px rgba(34, 211, 238, 0.2),
+    0 18px 44px rgba(0, 0, 0, 0.72);
 }
 
 /* Card 3D & Linen Gloss */
@@ -138,19 +151,14 @@
 
 /* Mobile GPU Performance Optimizations (< 768px) */
 @media (max-width: 767px) {
-  .felt-weave,
   .card-linen {
     display: none;
   }
 
   .table-rim {
     box-shadow:
-      inset 0 0 28px rgba(0, 0, 0, 0.55),
-      0 12px 28px rgba(0, 0, 0, 0.65);
-  }
-
-  .animate-bokeh {
-    animation: none;
-    opacity: 0.18;
+      inset 0 0 20px rgba(139, 92, 246, 0.14),
+      0 0 16px rgba(34, 211, 238, 0.18),
+      0 10px 24px rgba(0, 0, 0, 0.65);
   }
 }

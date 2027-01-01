@@ -38,14 +38,9 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ progress }) => {
       transition={{ duration: 0.45, ease: 'easeOut' }}
       className="fixed inset-0 z-50 flex flex-col items-center justify-center table-royal overflow-hidden select-none pointer-events-none p-6"
     >
-      {/* Felt weave & bokeh */}
-      <div className="absolute inset-0 felt-weave pointer-events-none" />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,rgba(255,244,200,0.14)_0%,transparent_48%,rgba(0,0,0,0.72)_100%)] pointer-events-none" />
-      <div className="absolute top-16 left-1/4 w-48 h-48 rounded-full bg-amber-300/15 blur-3xl animate-bokeh pointer-events-none" />
-      <div
-        className="absolute bottom-20 right-1/4 w-56 h-56 rounded-full bg-sky-400/15 blur-3xl animate-bokeh pointer-events-none"
-        style={{ animationDelay: '2s' }}
-      />
+      {/* Arcade mesh & subtle neon vignette (pure CSS) */}
+      <div className="absolute inset-0 arcade-mesh pointer-events-none" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,rgba(34,211,238,0.08)_0%,transparent_50%,rgba(0,0,0,0.72)_100%)] pointer-events-none" />
 
       {/* Centerpiece: 4 fanned UNO cards dealing & shimmering */}
       <div className="relative flex items-center justify-center h-44 sm:h-52 mb-6 perspective-1000">

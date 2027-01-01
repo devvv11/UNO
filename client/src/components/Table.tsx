@@ -74,29 +74,33 @@ function sortHand(hand: Card[]): Card[] {
 
 const ACTIVE_COLOR_STYLES: Record<
   CardColor,
-  { ring: string; glow: string; bg: string; label: string }
+  { ring: string; glow: string; haloBg: string; bg: string; label: string }
 > = {
   red: {
     ring: 'border-rose-400/80 shadow-rose-500/40',
-    glow: 'shadow-[0_0_24px_rgba(230,32,32,0.7)] ring-2 ring-rose-400/80',
+    glow: 'shadow-[0_0_24px_rgba(229,34,34,0.65)] ring-2 ring-rose-400/80',
+    haloBg: 'radial-gradient(circle at 50% 50%, rgba(229,34,34,0.18) 0%, transparent 70%)',
     bg: 'bg-[#E52222]',
     label: 'Red',
   },
   blue: {
     ring: 'border-sky-400/80 shadow-sky-500/40',
-    glow: 'shadow-[0_0_24px_rgba(0,102,204,0.7)] ring-2 ring-sky-400/80',
+    glow: 'shadow-[0_0_24px_rgba(0,101,184,0.65)] ring-2 ring-sky-400/80',
+    haloBg: 'radial-gradient(circle at 50% 50%, rgba(0,101,184,0.2) 0%, transparent 70%)',
     bg: 'bg-[#0065B8]',
     label: 'Blue',
   },
   green: {
     ring: 'border-emerald-400/80 shadow-emerald-500/40',
-    glow: 'shadow-[0_0_24px_rgba(30,158,62,0.7)] ring-2 ring-emerald-400/80',
+    glow: 'shadow-[0_0_24px_rgba(35,155,56,0.65)] ring-2 ring-emerald-400/80',
+    haloBg: 'radial-gradient(circle at 50% 50%, rgba(35,155,56,0.18) 0%, transparent 70%)',
     bg: 'bg-[#239B38]',
     label: 'Green',
   },
   yellow: {
     ring: 'border-amber-300/90 shadow-amber-400/40',
-    glow: 'shadow-[0_0_24px_rgba(255,210,0,0.7)] ring-2 ring-amber-300/80',
+    glow: 'shadow-[0_0_24px_rgba(252,209,22,0.65)] ring-2 ring-amber-300/80',
+    haloBg: 'radial-gradient(circle at 50% 50%, rgba(252,209,22,0.16) 0%, transparent 70%)',
     bg: 'bg-[#FCD116]',
     label: 'Yellow',
   },
@@ -838,10 +842,13 @@ export const Table: React.FC<TableProps> = ({
           )}
 
           <div
-            className="relative w-[288px] h-[168px] sm:w-[480px] sm:h-[250px] rounded-[110px] sm:rounded-[135px] border-[5px] sm:border-[8px] border-[#b68d40]/55 ring-1 sm:ring-2 ring-amber-200/20 table-rim bg-black/20 flex items-center justify-center gap-7 sm:gap-14 transition-colors duration-300"
+            className="relative w-[288px] h-[168px] sm:w-[480px] sm:h-[250px] rounded-[110px] sm:rounded-[135px] border-2 border-cyan-400/55 ring-1 ring-violet-500/45 table-rim bg-[#0b101d]/85 flex items-center justify-center gap-7 sm:gap-14 transition-colors duration-300"
           >
-            {/* Warm overhead center spotlight */}
-            <div className="hidden md:block absolute inset-0 rounded-[128px] bg-[radial-gradient(circle_at_50%_45%,rgba(255,248,220,0.16)_0%,transparent_65%)] pointer-events-none" />
+            {/* Reactive active-color center table halo (pure CSS, pointer-events-none) */}
+            <div
+              className="absolute inset-0 rounded-[108px] sm:rounded-[132px] pointer-events-none transition-all duration-300"
+              style={{ background: colorStyle.haloBg }}
+            />
 
             {/* Rotating neon direction ring indicator */}
             <motion.div
