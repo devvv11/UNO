@@ -14,12 +14,12 @@ export const PostGame: React.FC<PostGameProps> = ({ winner, myId, onRematch, onL
   const iWon = winner.winnerIds.includes(myId);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-md p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 md:backdrop-blur-md p-4">
       <motion.div
         initial={{ scale: 0.85, opacity: 0, y: 24 }}
         animate={{ scale: 1, opacity: 1, y: 0 }}
         transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-        className="w-full max-w-lg rounded-3xl bg-gradient-to-b from-slate-900 to-slate-950 border border-white/20 shadow-[0_24px_70px_rgba(0,0,0,0.8)] overflow-hidden"
+        className="w-full max-w-lg max-h-[90dvh] flex flex-col rounded-3xl bg-gradient-to-b from-slate-900 to-slate-950 border border-white/20 shadow-[0_24px_70px_rgba(0,0,0,0.8)] overflow-hidden"
       >
         {/* Header Podium */}
         <div
@@ -100,14 +100,14 @@ export const PostGame: React.FC<PostGameProps> = ({ winner, myId, onRematch, onL
         <div className="px-6 py-4 bg-white/5 border-t border-white/10 flex items-center gap-3">
           <button
             onClick={onLeave}
-            className="flex-1 py-3 px-4 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
+            className="flex-1 py-3 px-4 rounded-xl bg-white/10 hover:bg-white/15 active:scale-95 text-white font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
             Leave
           </button>
           <button
             onClick={onRematch}
-            className="flex-[2] py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-green-600 hover:brightness-110 text-white font-display font-bold text-base flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/30 transition cursor-pointer"
+            className="flex-[2] py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-green-600 hover:brightness-110 active:scale-95 text-white font-display font-bold text-base flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/30 transition cursor-pointer"
           >
             <RotateCcw className="w-5 h-5" />
             Instant Rematch

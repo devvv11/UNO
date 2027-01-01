@@ -333,16 +333,16 @@ export const App: React.FC = () => {
       key={`arena_${shakeKey}`}
       animate={shakeKey > 0 ? { x: [0, -8, 8, -5, 5, 0], y: [0, 4, -4, 2, -2, 0] } : undefined}
       transition={{ duration: 0.35 }}
-      className={`relative h-screen w-screen overflow-hidden ${tableClass}`}
+      className={`relative h-[100dvh] w-screen overflow-hidden ${tableClass}`}
     >
       {/* Woven felt grain & radial vignette + warm overhead spotlight */}
       <div className="absolute inset-0 felt-weave pointer-events-none" />
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,rgba(255,244,200,0.12)_0%,transparent_42%,rgba(0,0,0,0.62)_100%)] pointer-events-none" />
 
-      {/* Subtle floating bokeh lights */}
-      <div className="absolute top-12 left-16 w-40 h-40 rounded-full bg-white/10 blur-3xl animate-bokeh pointer-events-none" />
+      {/* Subtle floating bokeh lights (reduced on mobile for 60fps) */}
+      <div className="hidden md:block absolute top-12 left-16 w-40 h-40 rounded-full bg-white/10 blur-3xl animate-bokeh pointer-events-none" />
       <div
-        className="absolute bottom-20 right-16 w-52 h-52 rounded-full bg-amber-300/10 blur-3xl animate-bokeh pointer-events-none"
+        className="hidden md:block absolute bottom-20 right-16 w-52 h-52 rounded-full bg-amber-300/10 blur-3xl animate-bokeh pointer-events-none"
         style={{ animationDelay: '2.5s' }}
       />
 

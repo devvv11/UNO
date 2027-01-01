@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { motion, MotionStyle } from 'framer-motion';
 import { AnyCardColor, Card as CardType, CardValue } from '../types';
 
@@ -149,7 +149,7 @@ function CenterSymbol({
   );
 }
 
-export const UnoCard: React.FC<CardProps> = ({
+const UnoCardComponent: React.FC<CardProps> = ({
   card,
   faceDown = false,
   size = 'md',
@@ -166,8 +166,14 @@ export const UnoCard: React.FC<CardProps> = ({
   const [tilt, setTilt] = useState({ rotateX: 0, rotateY: 0 });
   const [hovered, setHovered] = useState(false);
 
+  const isTouchDevice = useMemo(
+    () => typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches,
+    []
+  );
+  const canTilt = tiltEnabled && !isTouchDevice;
+
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!tiltEnabled) return;
+    if (!canTilt) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const x = (e.clientX - rect.left) / rect.width - 0.5;
     const y = (e.clientY - rect.top) / rect.height - 0.5;
@@ -176,7 +182,7 @@ export const UnoCard: React.FC<CardProps> = ({
 
   const handleMouseLeave = () => {
     setHovered(false);
-    if (tiltEnabled) setTilt({ rotateX: 0, rotateY: 0 });
+    if (canTilt) setTilt({ rotateX: 0, rotateY: 0 });
   };
 
   const sizeClass = SIZE_CLASSES[size];
@@ -229,7 +235,7 @@ export const UnoCard: React.FC<CardProps> = ({
           : undefined
       }
       onClick={onClick}
-      onMouseEnter={() => setHovered(true)}
+      onMouseEnter={() => !isTouchDevice && setHovered(true)}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       animate={{
@@ -237,13 +243,17 @@ export const UnoCard: React.FC<CardProps> = ({
         rotateY: tilt.rotateY,
         y: restY,
       }}
-      whileHover={playable ? { y: -28, scale: 1.07 } : undefined}
-      whileTap={playable ? { scale: 0.96 } : undefined}
-      transition={{ type: 'spring', stiffness: 380, damping: 24 }}
-      style={{ transformStyle: 'preserve-3d', ...(style as MotionStyle) }}
-      className={`relative select-none border-white shadow-[0_12px_26px_rgba(0,0,0,0.52),0_3px_6px_rgba(0,0,0,0.3)] overflow-hidden ${bgClass} ${sizeClass} ${
+      whileHover={playable && !isTouchDevice ? { y: -28, scale: 1.07 } : undefined}
+      whileTap={playable ? { scale: 0.94 } : undefined}
+      transition={{ type: 'spring', stiffness: 400, damping: 25 }}
+      style={{
+        transformStyle: 'preserve-3d',
+        willChange: playable ? 'transform' : undefined,
+        ...(style as MotionStyle),
+      }}
+      className={`relative select-none border-white shadow-[0_6px_14px_rgba(0,0,0,0.45)] md:shadow-[0_12px_26px_rgba(0,0,0,0.52),0_3px_6px_rgba(0,0,0,0.3)] overflow-hidden ${bgClass} ${sizeClass} ${
         playable
-          ? 'cursor-pointer ring-2 ring-amber-300 shadow-[0_0_22px_rgba(253,224,71,0.55),0_12px_26px_rgba(0,0,0,0.5)]'
+          ? 'cursor-pointer ring-2 ring-amber-300 shadow-[0_0_16px_rgba(253,224,71,0.55)] md:shadow-[0_0_22px_rgba(253,224,71,0.55),0_12px_26px_rgba(0,0,0,0.5)]'
           : ''
       } ${dimmed ? 'opacity-50 saturate-75' : 'opacity-100'} ${className}`}
     >
@@ -317,3 +327,5 @@ export const UnoCard: React.FC<CardProps> = ({
     </motion.div>
   );
 };
+
+export const UnoCard = React.memo(UnoCardComponent);

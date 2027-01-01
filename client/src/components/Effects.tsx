@@ -32,8 +32,10 @@ export const ConfettiCanvas: React.FC<{ active: boolean }> = ({ active }) => {
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
 
+    const isMobile = window.innerWidth < 768;
+    const count = isMobile ? 52 : 150;
     const colors = ['#E62020', '#0066CC', '#1E9E3E', '#FFD200', '#a855f7', '#ffffff'];
-    const particles = Array.from({ length: 150 }, () => ({
+    const particles = Array.from({ length: count }, () => ({
       x: Math.random() * canvas.width,
       y: -20 - Math.random() * 200,
       vx: (Math.random() - 0.5) * 6.5,
@@ -74,7 +76,7 @@ export const ConfettiCanvas: React.FC<{ active: boolean }> = ({ active }) => {
   return <canvas ref={canvasRef} className="fixed inset-0 z-40 pointer-events-none" />;
 };
 
-export const EffectsOverlay: React.FC<EffectsProps> = ({
+export const EffectsOverlay: React.FC<EffectsProps> = React.memo(({
   banner,
   shockwaveKey,
   reverseSweepKey = 0,
@@ -83,6 +85,7 @@ export const EffectsOverlay: React.FC<EffectsProps> = ({
   penaltyBurst = null,
   confettiActive,
 }) => {
+  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
   return (
     <>
       <ConfettiCanvas active={confettiActive} />
@@ -169,7 +172,7 @@ export const EffectsOverlay: React.FC<EffectsProps> = ({
             transition={{ duration: 0.9, delay: 0.25 }}
             className="fixed inset-0 flex items-center justify-center pointer-events-none z-30"
           >
-            {Array.from({ length: Math.min(6, penaltyBurst.amount) }).map((_, i) => (
+            {Array.from({ length: Math.min(isMobile ? 3 : 6, penaltyBurst.amount) }).map((_, i) => (
               <motion.div
                 key={i}
                 initial={{ x: 0, y: 0, scale: 0.7, rotate: 0 }}
@@ -199,7 +202,7 @@ export const EffectsOverlay: React.FC<EffectsProps> = ({
             className="fixed inset-0 flex items-center justify-center pointer-events-none z-40 px-4"
           >
             <div
-              className={`px-7 py-4 rounded-3xl border-2 border-white/60 shadow-[0_14px_45px_rgba(0,0,0,0.65)] backdrop-blur-md text-center ${
+              className={`px-7 py-4 rounded-3xl border-2 border-white/60 shadow-[0_14px_45px_rgba(0,0,0,0.65)] md:backdrop-blur-md text-center ${
                 banner.color || 'bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500'
               }`}
             >
@@ -217,4 +220,4 @@ export const EffectsOverlay: React.FC<EffectsProps> = ({
       </AnimatePresence>
     </>
   );
-};
+});

@@ -121,7 +121,7 @@ export const Lobby: React.FC<LobbyProps> = ({
         <motion.div
           initial={{ opacity: 0, y: 20, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          className="w-full max-w-md rounded-3xl bg-slate-900/85 backdrop-blur-xl border border-white/15 shadow-[0_24px_80px_rgba(0,0,0,0.65)] p-6 sm:p-8"
+          className="w-full max-w-md rounded-3xl bg-slate-900/95 md:bg-slate-900/85 md:backdrop-blur-xl border border-white/15 shadow-[0_24px_80px_rgba(0,0,0,0.65)] p-5 sm:p-8"
         >
           {/* Logo */}
           <div className="text-center mb-6">
@@ -274,7 +274,7 @@ export const Lobby: React.FC<LobbyProps> = ({
       <motion.div
         initial={{ opacity: 0, scale: 0.97 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="w-full max-w-4xl rounded-3xl bg-slate-900/85 backdrop-blur-xl border border-white/15 shadow-[0_24px_80px_rgba(0,0,0,0.7)] p-5 sm:p-7 space-y-5"
+        className="w-full max-w-4xl max-h-[94dvh] overflow-y-auto rounded-3xl bg-slate-900/95 md:bg-slate-900/85 md:backdrop-blur-xl border border-white/15 shadow-[0_24px_80px_rgba(0,0,0,0.7)] p-4 sm:p-7 space-y-5"
       >
         {/* Top bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
