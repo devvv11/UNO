@@ -35,6 +35,7 @@ export const App: React.FC = () => {
   const [banner, setBanner] = useState<ActiveBanner | null>(null);
   const [shockwaveKey, setShockwaveKey] = useState(0);
   const [shakeKey, setShakeKey] = useState(0);
+  const [shuffleKey, setShuffleKey] = useState(0);
   const [confettiActive, setConfettiActive] = useState(false);
 
   const initialCode = useRef(parseInviteCode());
@@ -109,6 +110,7 @@ export const App: React.FC = () => {
       switch (evt.type) {
         case 'deal':
           soundEngine.playShuffle();
+          soundEngine.playCardFlip();
           break;
         case 'card_played':
           soundEngine.playCardSnap();
@@ -127,7 +129,7 @@ export const App: React.FC = () => {
           }
           break;
         case 'card_drawn':
-          soundEngine.playDrawThud();
+          soundEngine.playCardFlip();
           break;
         case 'skip':
           soundEngine.playSkipBuzzer();
@@ -200,6 +202,7 @@ export const App: React.FC = () => {
           break;
         case 'deck_reshuffled':
           soundEngine.playShuffle();
+          setShuffleKey((k) => k + 1);
           showBanner({
             kind: 'reshuffle',
             title: 'DECK RESHUFFLED',
@@ -207,21 +210,24 @@ export const App: React.FC = () => {
           });
           break;
         case 'swap_hands':
-          soundEngine.playReverseSwoosh();
+          soundEngine.playSwapWhoosh();
+          setShockwaveKey((k) => k + 1);
           showBanner({
             kind: 'swap',
             title: 'HANDS SWAPPED!',
-            subtitle: `${nameOf(evt.playerAId)} ⇄ ${nameOf(evt.playerBId)}`,
+            subtitle: `${nameOf(evt.playerAId)} swapped hands with ${nameOf(evt.playerBId)}!`,
             color: 'bg-gradient-to-r from-sky-500 to-cyan-600',
-          });
+          }, 2400);
           break;
         case 'rotate_hands':
-          soundEngine.playReverseSwoosh();
+          soundEngine.playSwapWhoosh();
+          setShockwaveKey((k) => k + 1);
           showBanner({
             kind: 'rotate',
-            title: 'ALL HANDS ROTATED!',
+            title: '0 PLAYED — HANDS ROTATED!',
+            subtitle: evt.direction === 1 ? 'All hands shifted clockwise' : 'All hands shifted counter-clockwise',
             color: 'bg-gradient-to-r from-violet-500 to-fuchsia-600',
-          });
+          }, 2200);
           break;
         case 'game_over':
           soundEngine.playVictoryFanfare();
@@ -292,9 +298,9 @@ export const App: React.FC = () => {
       transition={{ duration: 0.35 }}
       className={`relative h-screen w-screen overflow-hidden ${tableClass}`}
     >
-      {/* Felt noise & radial vignette */}
-      <div className="absolute inset-0 felt-noise pointer-events-none" />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_40%,rgba(0,0,0,0.55)_100%)] pointer-events-none" />
+      {/* Woven felt grain & radial vignette + warm overhead spotlight */}
+      <div className="absolute inset-0 felt-weave pointer-events-none" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,rgba(255,244,200,0.12)_0%,transparent_42%,rgba(0,0,0,0.62)_100%)] pointer-events-none" />
 
       {/* Subtle floating bokeh lights */}
       <div className="absolute top-12 left-16 w-40 h-40 rounded-full bg-white/10 blur-3xl animate-bokeh pointer-events-none" />
@@ -341,6 +347,7 @@ export const App: React.FC = () => {
             onToggleMute={toggleMute}
             reactions={reactions}
             chatMessages={chatMessages}
+            shuffleKey={shuffleKey}
             onPlayCard={(cardId, chosenColor?: CardColor, discardAll?: boolean) =>
               socket.emit('game:playCard', { cardId, chosenColor, discardAll })
             }

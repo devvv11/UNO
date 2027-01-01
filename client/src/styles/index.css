@@ -19,53 +19,80 @@
   }
 }
 
-/* Felt & Arcade Table Textures */
+/* Realistic Casino Felt & Tabletop Environments */
 .table-royal {
-  background: radial-gradient(ellipse at 50% 45%, #2563eb 0%, #1d4ed8 38%, #1e3a8a 72%, #0f172a 100%);
+  background: radial-gradient(ellipse at 50% 44%, #1e40af 0%, #1d3a8a 34%, #0f2557 68%, #071029 100%);
 }
 
 .table-teal {
-  background: radial-gradient(ellipse at 50% 45%, #0d9488 0%, #0f766e 38%, #115e59 72%, #042f2e 100%);
+  background: radial-gradient(ellipse at 50% 44%, #0f766e 0%, #115e59 36%, #0b3f3c 70%, #031c1b 100%);
 }
 
 .table-emerald {
-  background: radial-gradient(ellipse at 50% 45%, #16a34a 0%, #15803d 38%, #166534 72%, #052e16 100%);
+  background: radial-gradient(ellipse at 50% 44%, #15803d 0%, #166534 36%, #0d4423 70%, #031b0d 100%);
 }
 
 .table-mahogany {
-  background: radial-gradient(ellipse at 50% 45%, #7c2d12 0%, #5c1d0c 40%, #3b1106 75%, #1a0703 100%);
+  background: radial-gradient(ellipse at 50% 44%, #7c2d12 0%, #5c1d0c 38%, #381005 72%, #140502 100%);
 }
 
-.felt-noise {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 0);
-  background-size: 16px 16px;
+/* Woven felt grain SVG noise */
+.felt-weave {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.14'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
 }
 
-/* Card 3D & Gloss */
+/* Brushed-gold & mahogany oval table rim */
+.table-rim {
+  box-shadow:
+    inset 0 0 70px rgba(0, 0, 0, 0.65),
+    inset 0 2px 6px rgba(255, 232, 163, 0.35),
+    0 24px 70px rgba(0, 0, 0, 0.75);
+}
+
+/* Card 3D & Linen Gloss */
 .perspective-1000 {
   perspective: 1000px;
 }
 
 .card-gloss {
   background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.36) 0%,
-    rgba(255, 255, 255, 0.08) 38%,
-    rgba(255, 255, 255, 0) 60%,
-    rgba(0, 0, 0, 0.14) 100%
+    132deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(255, 255, 255, 0.14) 26%,
+    rgba(255, 255, 255, 0) 52%,
+    rgba(0, 0, 0, 0.16) 100%
   );
 }
 
-.card-back-pattern {
-  background-color: #111827;
+.card-linen {
   background-image:
-    radial-gradient(circle at 50% 50%, rgba(239, 68, 68, 0.22) 0%, transparent 65%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.03) 0px,
+      rgba(255, 255, 255, 0.03) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.03) 0px,
+      rgba(0, 0, 0, 0.03) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+}
+
+.card-back-pattern {
+  background: radial-gradient(circle at 50% 45%, #241216 0%, #120b0e 65%, #080608 100%);
+  background-image:
+    radial-gradient(circle at 50% 45%, rgba(220, 38, 38, 0.18) 0%, transparent 62%),
     repeating-linear-gradient(
       45deg,
-      rgba(255, 255, 255, 0.04) 0px,
-      rgba(255, 255, 255, 0.04) 2px,
-      transparent 2px,
-      transparent 8px
+      rgba(255, 255, 255, 0.035) 0px,
+      rgba(255, 255, 255, 0.035) 1px,
+      transparent 1px,
+      transparent 6px
     );
 }
 
@@ -73,11 +100,11 @@
 @keyframes floatBokeh {
   0%, 100% {
     transform: translateY(0px) scale(1);
-    opacity: 0.25;
+    opacity: 0.22;
   }
   50% {
     transform: translateY(-18px) scale(1.12);
-    opacity: 0.45;
+    opacity: 0.42;
   }
 }
 

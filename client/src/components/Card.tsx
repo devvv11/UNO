@@ -13,29 +13,30 @@ interface CardProps {
   className?: string;
   style?: React.CSSProperties;
   tiltEnabled?: boolean;
+  layoutId?: string;
 }
 
 const COLOR_GRADIENTS: Record<AnyCardColor, string> = {
-  red: 'bg-gradient-to-br from-rose-500 via-red-600 to-red-700',
-  blue: 'bg-gradient-to-br from-sky-400 via-blue-600 to-blue-800',
-  green: 'bg-gradient-to-br from-emerald-400 via-green-600 to-green-800',
-  yellow: 'bg-gradient-to-br from-yellow-300 via-amber-400 to-amber-500',
-  wild: 'bg-gradient-to-br from-slate-800 via-zinc-900 to-black',
+  red: 'bg-[linear-gradient(155deg,#E62020_0%,#C81414_55%,#B80F0F_100%)]',
+  blue: 'bg-[linear-gradient(155deg,#0066CC_0%,#0052A8_55%,#004099_100%)]',
+  green: 'bg-[linear-gradient(155deg,#1E9E3E_0%,#168231_55%,#0F6B26_100%)]',
+  yellow: 'bg-[linear-gradient(155deg,#FFD200_0%,#F2BE00_55%,#E5A800_100%)]',
+  wild: 'bg-[linear-gradient(155deg,#1C1C24_0%,#111118_55%,#0A0A0F_100%)]',
 };
 
 const COLOR_TEXT: Record<AnyCardColor, string> = {
-  red: 'text-red-600',
-  blue: 'text-blue-600',
-  green: 'text-green-600',
-  yellow: 'text-amber-500',
+  red: 'text-[#D81515]',
+  blue: 'text-[#0057B8]',
+  green: 'text-[#158432]',
+  yellow: 'text-[#E09F00]',
   wild: 'text-slate-900',
 };
 
 const SIZE_CLASSES = {
-  xs: 'w-9 h-13 rounded-md border-2',
-  sm: 'w-14 h-20 rounded-xl border-[3px]',
-  md: 'w-20 h-28 sm:w-24 sm:h-36 rounded-2xl border-[4px]',
-  lg: 'w-24 h-36 sm:w-28 sm:h-42 rounded-2xl border-[5px]',
+  xs: 'w-9 aspect-[2.5/3.5] rounded-md border-2',
+  sm: 'w-14 aspect-[2.5/3.5] rounded-xl border-[3px]',
+  md: 'w-20 sm:w-24 aspect-[2.5/3.5] rounded-2xl border-[5px]',
+  lg: 'w-24 sm:w-28 aspect-[2.5/3.5] rounded-2xl border-[5px]',
 };
 
 function getCornerLabel(value: CardValue): string {
@@ -55,29 +56,41 @@ function getCornerLabel(value: CardValue): string {
   }
 }
 
-function CenterSymbol({ value, color, size }: { value: CardValue; color: AnyCardColor; size: 'xs' | 'sm' | 'md' | 'lg' }) {
+function CenterSymbol({
+  value,
+  color,
+  size,
+}: {
+  value: CardValue;
+  color: AnyCardColor;
+  size: 'xs' | 'sm' | 'md' | 'lg';
+}) {
   const isSmall = size === 'xs' || size === 'sm';
   const textColor = COLOR_TEXT[color];
 
   if (value === 'wild') {
     return (
-      <div className={`relative ${isSmall ? 'w-7 h-10' : 'w-12 h-16 sm:w-14 sm:h-20'} rounded-[50%] overflow-hidden border-2 border-white shadow-inner grid grid-cols-2 grid-rows-2 rotate-[18deg]`}>
-        <div className="bg-red-500" />
-        <div className="bg-blue-500" />
-        <div className="bg-amber-400" />
-        <div className="bg-emerald-500" />
+      <div
+        className={`relative ${
+          isSmall ? 'w-7 h-10' : 'w-12 h-16 sm:w-14 sm:h-20'
+        } rounded-[50%] overflow-hidden border-2 border-white shadow-[0_2px_8px_rgba(0,0,0,0.45)] grid grid-cols-2 grid-rows-2 rotate-[18deg]`}
+      >
+        <div className="bg-[#E62020]" />
+        <div className="bg-[#0066CC]" />
+        <div className="bg-[#FFD200]" />
+        <div className="bg-[#1E9E3E]" />
       </div>
     );
   }
 
   if (value === 'wild4') {
     return (
-      <div className={`relative flex items-center justify-center ${isSmall ? 'scale-75' : 'scale-100'}`}>
-        <div className="grid grid-cols-2 gap-0.5 rotate-[10deg]">
-          <div className="w-3.5 h-5 rounded-sm bg-red-500 border border-white shadow" />
-          <div className="w-3.5 h-5 rounded-sm bg-blue-500 border border-white shadow -mt-1.5" />
-          <div className="w-3.5 h-5 rounded-sm bg-amber-400 border border-white shadow -mt-1" />
-          <div className="w-3.5 h-5 rounded-sm bg-emerald-500 border border-white shadow -mt-2" />
+      <div className={`relative flex items-center justify-center ${isSmall ? 'scale-75' : 'scale-105'}`}>
+        <div className="grid grid-cols-2 gap-1 rotate-[10deg]">
+          <div className="w-3.5 h-5 rounded-[3px] bg-[#E62020] border border-white shadow-md" />
+          <div className="w-3.5 h-5 rounded-[3px] bg-[#0066CC] border border-white shadow-md -mt-1.5" />
+          <div className="w-3.5 h-5 rounded-[3px] bg-[#FFD200] border border-white shadow-md -mt-1" />
+          <div className="w-3.5 h-5 rounded-[3px] bg-[#1E9E3E] border border-white shadow-md -mt-2" />
         </div>
       </div>
     );
@@ -85,7 +98,13 @@ function CenterSymbol({ value, color, size }: { value: CardValue; color: AnyCard
 
   if (value === 'skip') {
     return (
-      <svg viewBox="0 0 24 24" className={`${isSmall ? 'w-6 h-6' : 'w-10 h-10 sm:w-12 sm:h-12'} ${textColor} drop-shadow-sm`} fill="none" stroke="currentColor" strokeWidth="3">
+      <svg
+        viewBox="0 0 24 24"
+        className={`${isSmall ? 'w-6 h-6' : 'w-10 h-10 sm:w-12 sm:h-12'} ${textColor} drop-shadow-[0_2px_1px_rgba(0,0,0,0.18)]`}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3.2"
+      >
         <circle cx="12" cy="12" r="8" />
         <line x1="6.3" y1="6.3" x2="17.7" y2="17.7" />
       </svg>
@@ -94,7 +113,11 @@ function CenterSymbol({ value, color, size }: { value: CardValue; color: AnyCard
 
   if (value === 'reverse') {
     return (
-      <svg viewBox="0 0 24 24" className={`${isSmall ? 'w-6 h-6' : 'w-10 h-10 sm:w-12 sm:h-12'} ${textColor} drop-shadow-sm`} fill="currentColor">
+      <svg
+        viewBox="0 0 24 24"
+        className={`${isSmall ? 'w-6 h-6' : 'w-10 h-10 sm:w-12 sm:h-12'} ${textColor} drop-shadow-[0_2px_1px_rgba(0,0,0,0.18)]`}
+        fill="currentColor"
+      >
         <path d="M7 7h10l-3-3 1.4-1.4L20.8 8l-5.4 5.4L14 12l3-3H7V7zm10 10H7l3 3-1.4 1.4L3.2 16l5.4-5.4L10 12l-3 3h10v2z" />
       </svg>
     );
@@ -102,12 +125,12 @@ function CenterSymbol({ value, color, size }: { value: CardValue; color: AnyCard
 
   if (value === 'draw2') {
     return (
-      <div className={`relative flex items-center justify-center ${isSmall ? 'scale-75' : 'scale-100'}`}>
+      <div className={`relative flex items-center justify-center ${isSmall ? 'scale-75' : 'scale-105'}`}>
         <div
-          className={`w-5 h-7 rounded border-2 border-white shadow-md -rotate-12 -translate-x-1.5 translate-y-1 ${COLOR_GRADIENTS[color]}`}
+          className={`w-5 h-7 rounded-[4px] border-2 border-white shadow-md -rotate-12 -translate-x-1.5 translate-y-1 ${COLOR_GRADIENTS[color]}`}
         />
         <div
-          className={`w-5 h-7 rounded border-2 border-white shadow-md rotate-6 translate-x-1.5 -translate-y-1 ${COLOR_GRADIENTS[color]}`}
+          className={`w-5 h-7 rounded-[4px] border-2 border-white shadow-md rotate-6 translate-x-1.5 -translate-y-1 ${COLOR_GRADIENTS[color]}`}
         />
       </div>
     );
@@ -116,9 +139,9 @@ function CenterSymbol({ value, color, size }: { value: CardValue; color: AnyCard
   const underline = value === '6' || value === '9';
   return (
     <span
-      className={`font-display font-bold leading-none ${textColor} drop-shadow-[0_2px_0_rgba(0,0,0,0.12)] ${
+      className={`font-display font-bold leading-none ${textColor} drop-shadow-[0_2px_0_rgba(0,0,0,0.18)] ${
         isSmall ? 'text-xl' : 'text-4xl sm:text-5xl'
-      } ${underline ? 'underline decoration-2 underline-offset-2' : ''}`}
+      } ${underline ? 'underline decoration-[3px] underline-offset-2' : ''}`}
     >
       {value}
     </span>
@@ -136,6 +159,7 @@ export const UnoCard: React.FC<CardProps> = ({
   className = '',
   style,
   tiltEnabled = false,
+  layoutId,
 }) => {
   const [tilt, setTilt] = useState({ rotateX: 0, rotateY: 0 });
 
@@ -144,7 +168,7 @@ export const UnoCard: React.FC<CardProps> = ({
     const rect = e.currentTarget.getBoundingClientRect();
     const x = (e.clientX - rect.left) / rect.width - 0.5;
     const y = (e.clientY - rect.top) / rect.height - 0.5;
-    setTilt({ rotateX: -y * 18, rotateY: x * 18 });
+    setTilt({ rotateX: -y * 20, rotateY: x * 20 });
   };
 
   const handleMouseLeave = () => {
@@ -158,14 +182,15 @@ export const UnoCard: React.FC<CardProps> = ({
       <div
         onClick={onClick}
         style={style}
-        className={`relative select-none border-white shadow-xl overflow-hidden card-back-pattern ${sizeClass} ${
+        className={`relative select-none border-white shadow-[0_8px_20px_rgba(0,0,0,0.55),0_2px_4px_rgba(0,0,0,0.35)] overflow-hidden card-back-pattern ${sizeClass} ${
           onClick ? 'cursor-pointer' : ''
         } ${className}`}
       >
+        <div className="absolute inset-0 card-linen pointer-events-none" />
         <div className="absolute inset-0 flex items-center justify-center">
-          <div className="w-[78%] h-[68%] rounded-[50%] bg-gradient-to-br from-red-500 to-red-700 -rotate-[24deg] flex items-center justify-center shadow-inner border border-red-400/50">
+          <div className="w-[78%] h-[66%] rounded-[50%] bg-gradient-to-br from-[#E62020] to-[#990D0D] -rotate-[24deg] flex items-center justify-center shadow-[inset_0_2px_8px_rgba(0,0,0,0.45)] border border-red-300/40">
             <span
-              className={`font-display font-bold tracking-tight text-amber-300 drop-shadow-[0_2px_2px_rgba(0,0,0,0.85)] rotate-[12deg] ${
+              className={`font-display font-bold tracking-tight text-[#FFD200] drop-shadow-[0_2px_2px_rgba(0,0,0,0.9)] rotate-[12deg] ${
                 size === 'xs' ? 'text-[9px]' : size === 'sm' ? 'text-xs' : 'text-lg sm:text-xl'
               }`}
             >
@@ -174,60 +199,83 @@ export const UnoCard: React.FC<CardProps> = ({
           </div>
         </div>
         <div className="absolute inset-0 card-gloss pointer-events-none" />
+        <div className="absolute inset-0 rounded-[inherit] ring-1 ring-inset ring-white/25 pointer-events-none" />
       </div>
     );
   }
 
   const corner = getCornerLabel(card.value);
   const bgClass = COLOR_GRADIENTS[card.color];
+  const isWild = card.color === 'wild';
+
+  // Smart Assist pop-out elevation
+  const restY = selected ? -22 : playable ? -16 : dimmed ? 6 : 0;
 
   return (
     <motion.div
+      layout={Boolean(layoutId)}
+      layoutId={layoutId}
       onClick={onClick}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       animate={{
         rotateX: tilt.rotateX,
         rotateY: tilt.rotateY,
-        y: selected ? -18 : 0,
+        y: restY,
       }}
-      whileHover={playable ? { y: -20, scale: 1.06 } : undefined}
+      whileHover={playable ? { y: -28, scale: 1.07 } : undefined}
       whileTap={playable ? { scale: 0.96 } : undefined}
-      transition={{ type: 'spring', stiffness: 360, damping: 24 }}
+      transition={{ type: 'spring', stiffness: 380, damping: 24 }}
       style={{ transformStyle: 'preserve-3d', ...(style as MotionStyle) }}
-      className={`relative select-none border-white shadow-[0_10px_24px_rgba(0,0,0,0.45)] overflow-hidden ${bgClass} ${sizeClass} ${
-        playable ? 'cursor-pointer ring-2 ring-white/80 hover:ring-amber-300' : ''
-      } ${dimmed ? 'brightness-75 saturate-75' : ''} ${className}`}
+      className={`relative select-none border-white shadow-[0_12px_26px_rgba(0,0,0,0.52),0_3px_6px_rgba(0,0,0,0.3)] overflow-hidden ${bgClass} ${sizeClass} ${
+        playable
+          ? 'cursor-pointer ring-2 ring-amber-300 shadow-[0_0_22px_rgba(253,224,71,0.55),0_12px_26px_rgba(0,0,0,0.5)]'
+          : ''
+      } ${dimmed ? 'opacity-50 saturate-75' : 'opacity-100'} ${className}`}
     >
+      {/* Subtle linen texture */}
+      <div className="absolute inset-0 card-linen pointer-events-none" />
+
       {/* Top-left corner */}
       <span
-        className={`absolute top-1 left-1.5 font-display font-bold text-white leading-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.55)] ${
+        className={`absolute top-1 left-1.5 font-display font-bold text-white leading-none drop-shadow-[0_1.5px_1px_rgba(0,0,0,0.65)] ${
           size === 'xs' ? 'text-[9px]' : size === 'sm' ? 'text-xs' : 'text-sm sm:text-base'
         }`}
       >
         {corner}
       </span>
 
-      {/* Angled white oval */}
+      {/* Angled white oval (with 4-color gradient rim for Wild cards) */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-        <div className="w-[78%] h-[68%] rounded-[50%] bg-white/95 -rotate-[24deg] shadow-inner flex items-center justify-center">
-          <div className="rotate-[24deg] flex items-center justify-center">
-            <CenterSymbol value={card.value} color={card.color} size={size} />
+        {isWild ? (
+          <div className="w-[82%] h-[70%] rounded-[50%] p-[3px] -rotate-[24deg] bg-[conic-gradient(from_45deg,#E62020,#0066CC,#1E9E3E,#FFD200,#E62020)] shadow-lg flex items-center justify-center">
+            <div className="w-full h-full rounded-[50%] bg-white/95 shadow-inner flex items-center justify-center">
+              <div className="rotate-[24deg] flex items-center justify-center">
+                <CenterSymbol value={card.value} color={card.color} size={size} />
+              </div>
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="w-[80%] h-[68%] rounded-[50%] bg-white/95 -rotate-[24deg] shadow-[inset_0_2px_6px_rgba(0,0,0,0.18)] flex items-center justify-center">
+            <div className="rotate-[24deg] flex items-center justify-center">
+              <CenterSymbol value={card.value} color={card.color} size={size} />
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Bottom-right corner */}
+      {/* Bottom-right corner (rotated 180 deg) */}
       <span
-        className={`absolute bottom-1 right-1.5 font-display font-bold text-white leading-none rotate-180 drop-shadow-[0_1px_2px_rgba(0,0,0,0.55)] ${
+        className={`absolute bottom-1 right-1.5 font-display font-bold text-white leading-none rotate-180 drop-shadow-[0_1.5px_1px_rgba(0,0,0,0.65)] ${
           size === 'xs' ? 'text-[9px]' : size === 'sm' ? 'text-xs' : 'text-sm sm:text-base'
         }`}
       >
         {corner}
       </span>
 
-      {/* Glossy sheen */}
+      {/* Diagonal glossy sheen & inner highlight rim */}
       <div className="absolute inset-0 card-gloss pointer-events-none" />
+      <div className="absolute inset-0 rounded-[inherit] ring-1 ring-inset ring-white/30 pointer-events-none" />
     </motion.div>
   );
 };

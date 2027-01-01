@@ -43,5 +43,11 @@ export function shuffleDeck(cards) {
     return arr;
 }
 export function randomDiscardRotation() {
-    return Math.round((Math.random() * 30 - 15) * 10) / 10; // -15 to +15 deg
+    return Math.round((Math.random() * 36 - 18) * 10) / 10; // -18 to +18 deg
+}
+export function randomDiscardOffset() {
+    return {
+        offsetX: Math.round((Math.random() * 18 - 9) * 10) / 10,
+        offsetY: Math.round((Math.random() * 14 - 7) * 10) / 10,
+    };
 }

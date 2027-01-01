@@ -441,7 +441,7 @@ export const Lobby: React.FC<LobbyProps> = ({
               <div className="flex items-center justify-between text-xs sm:text-sm font-semibold text-white/90 pt-1">
                 <span>Turn Timer</span>
                 <div className="flex gap-1">
-                  {([0, 15, 30] as const).map((sec) => (
+                  {([0, 10, 15, 30] as const).map((sec) => (
                     <button
                       key={sec}
                       disabled={!isHost}

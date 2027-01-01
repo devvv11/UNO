@@ -1,4 +1,4 @@
-import { createOfficialDeck, randomDiscardRotation, shuffleDeck } from './deck.js';
+import { createOfficialDeck, randomDiscardOffset, randomDiscardRotation, shuffleDeck } from './deck.js';
 import {
   calculateHandPoints,
   hasMatchingColor,
@@ -40,9 +40,9 @@ export interface RoomCallbacks {
 export const DEFAULT_SETTINGS: RoomSettings = {
   mode: 'classic',
   fast3MinTimer: false,
-  turnTimerSeconds: 30,
+  turnTimerSeconds: 10,
   jumpIn: false,
-  sevenZero: false,
+  sevenZero: true,
   stacking: false,
   drawUntilPlay: false,
   discardAll: false,
@@ -279,6 +279,7 @@ export class GameRoom {
     }
 
     firstCard.rotation = randomDiscardRotation();
+    Object.assign(firstCard, randomDiscardOffset());
     this.discardPile.push(firstCard);
 
     const colors: CardColor[] = ['red', 'yellow', 'green', 'blue'];
@@ -354,7 +355,12 @@ export class GameRoom {
       if (this.drawPile.length === 0) {
         if (this.discardPile.length <= 1) break;
         const top = this.discardPile.pop()!;
-        const recycled = this.discardPile.map((c) => ({ ...c, rotation: undefined }));
+        const recycled = this.discardPile.map((c) => ({
+          ...c,
+          rotation: undefined,
+          offsetX: undefined,
+          offsetY: undefined,
+        }));
         this.drawPile = shuffleDeck(recycled);
         this.discardPile = [top];
         this.callbacks.onEffect(this, { type: 'deck_reshuffled' });
@@ -485,6 +491,7 @@ export class GameRoom {
     let playedCount = 1;
     player.hand.splice(cardIdx, 1);
     card.rotation = randomDiscardRotation();
+    Object.assign(card, randomDiscardOffset());
     this.discardPile.push(card);
 
     if (discardAllSameColor && this.settings.discardAll && card.color !== 'wild') {
@@ -495,6 +502,7 @@ export class GameRoom {
       for (let i = extraIndices.length - 1; i >= 0; i--) {
         const [extra] = player.hand.splice(extraIndices[i], 1);
         extra.rotation = randomDiscardRotation();
+        Object.assign(extra, randomDiscardOffset());
         this.discardPile.push(extra);
         playedCount += 1;
       }

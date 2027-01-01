@@ -1,11 +1,11 @@
-import { createOfficialDeck, randomDiscardRotation, shuffleDeck } from './deck.js';
+import { createOfficialDeck, randomDiscardOffset, randomDiscardRotation, shuffleDeck } from './deck.js';
 import { calculateHandPoints, hasMatchingColor, isCardPlayable, isJumpInMatch, } from './rules.js';
 export const DEFAULT_SETTINGS = {
     mode: 'classic',
     fast3MinTimer: false,
-    turnTimerSeconds: 30,
+    turnTimerSeconds: 10,
     jumpIn: false,
-    sevenZero: false,
+    sevenZero: true,
     stacking: false,
     drawUntilPlay: false,
     discardAll: false,
@@ -210,6 +210,7 @@ export class GameRoom {
             firstCard = this.drawPile.pop();
         }
         firstCard.rotation = randomDiscardRotation();
+        Object.assign(firstCard, randomDiscardOffset());
         this.discardPile.push(firstCard);
         const colors = ['red', 'yellow', 'green', 'blue'];
         this.activeColor =
@@ -284,7 +285,12 @@ export class GameRoom {
                 if (this.discardPile.length <= 1)
                     break;
                 const top = this.discardPile.pop();
-                const recycled = this.discardPile.map((c) => ({ ...c, rotation: undefined }));
+                const recycled = this.discardPile.map((c) => ({
+                    ...c,
+                    rotation: undefined,
+                    offsetX: undefined,
+                    offsetY: undefined,
+                }));
                 this.drawPile = shuffleDeck(recycled);
                 this.discardPile = [top];
                 this.callbacks.onEffect(this, { type: 'deck_reshuffled' });
@@ -400,6 +406,7 @@ export class GameRoom {
         let playedCount = 1;
         player.hand.splice(cardIdx, 1);
         card.rotation = randomDiscardRotation();
+        Object.assign(card, randomDiscardOffset());
         this.discardPile.push(card);
         if (discardAllSameColor && this.settings.discardAll && card.color !== 'wild') {
             const extraIndices = [];
@@ -410,6 +417,7 @@ export class GameRoom {
             for (let i = extraIndices.length - 1; i >= 0; i--) {
                 const [extra] = player.hand.splice(extraIndices[i], 1);
                 extra.rotation = randomDiscardRotation();
+                Object.assign(extra, randomDiscardOffset());
                 this.discardPile.push(extra);
                 playedCount += 1;
             }

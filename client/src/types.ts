@@ -23,6 +23,8 @@ export interface Card {
   color: AnyCardColor;
   value: CardValue;
   rotation?: number;
+  offsetX?: number;
+  offsetY?: number;
 }
 
 export type GameMode = 'classic' | 'go_wild' | '2v2';
@@ -31,7 +33,7 @@ export type TableTheme = 'royal' | 'teal' | 'emerald' | 'mahogany';
 export interface RoomSettings {
   mode: GameMode;
   fast3MinTimer: boolean;
-  turnTimerSeconds: 0 | 15 | 30;
+  turnTimerSeconds: 0 | 10 | 15 | 30;
   jumpIn: boolean;
   sevenZero: boolean;
   stacking: boolean;

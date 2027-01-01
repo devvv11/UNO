@@ -22,7 +22,9 @@ export interface Card {
   id: string;
   color: AnyCardColor;
   value: CardValue;
-  rotation?: number; // -15 to +15 deg for organic discard pile
+  rotation?: number; // -18 to +18 deg for organic discard pile
+  offsetX?: number;  // subtle scatter X px
+  offsetY?: number;  // subtle scatter Y px
 }
 
 export type GameMode = 'classic' | 'go_wild' | '2v2';
@@ -31,7 +33,7 @@ export type TableTheme = 'royal' | 'teal' | 'emerald' | 'mahogany';
 export interface RoomSettings {
   mode: GameMode;
   fast3MinTimer: boolean;
-  turnTimerSeconds: 0 | 15 | 30;
+  turnTimerSeconds: 0 | 10 | 15 | 30;
   jumpIn: boolean;
   sevenZero: boolean;
   stacking: boolean;
