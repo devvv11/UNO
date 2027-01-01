@@ -169,21 +169,29 @@ export const EffectsOverlay: React.FC<EffectsProps> = React.memo(({
             key={`pen_${penaltyBurst.key}`}
             initial={{ opacity: 1 }}
             animate={{ opacity: 0 }}
-            transition={{ duration: 0.9, delay: 0.25 }}
+            transition={{ duration: 0.95, delay: 0.25 }}
             className="fixed inset-0 flex items-center justify-center pointer-events-none z-30"
           >
+            <motion.div
+              initial={{ scale: 0.4, y: 10, opacity: 0 }}
+              animate={{ scale: 1.25, y: -55, opacity: 1 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 18 }}
+              className="px-4 py-1.5 rounded-full bg-gradient-to-r from-rose-600 to-amber-500 border-2 border-white text-white font-display font-extrabold text-xl shadow-[0_0_24px_rgba(239,68,68,0.9)]"
+            >
+              +{penaltyBurst.amount}
+            </motion.div>
             {Array.from({ length: Math.min(isMobile ? 3 : 6, penaltyBurst.amount) }).map((_, i) => (
               <motion.div
                 key={i}
                 initial={{ x: 0, y: 0, scale: 0.7, rotate: 0 }}
                 animate={{
-                  x: (i - 2) * 32,
-                  y: -140 - (i % 2) * 28,
+                  x: (i - 1.5) * 32,
+                  y: -135 - (i % 2) * 26,
                   scale: 0.9,
-                  rotate: (i - 2) * 15,
+                  rotate: (i - 1.5) * 15,
                 }}
                 transition={{ duration: 0.45, delay: i * 0.06, ease: 'easeOut' }}
-                className="absolute w-10 h-14 rounded-lg bg-slate-900 border-2 border-white shadow-xl"
+                className="absolute w-10 h-14 rounded-lg bg-[#141414] border-2 border-white shadow-xl"
               />
             ))}
           </motion.div>

@@ -17,10 +17,13 @@ import {
   Palette,
   ArrowLeftRight,
   Smile,
+  ArrowDown,
 } from 'lucide-react';
 import {
+  AnyCardColor,
   Card,
   CardColor,
+  CardValue,
   ChatMessage,
   ClientGameState,
   PlayerPublic,
@@ -33,6 +36,42 @@ import { soundEngine } from '../utils/sounds';
 
 const QUICK_REACTIONS = ['😂', '😭', '😡', '😱', '👏', 'Hurry up!', 'Oops!', 'GG!'];
 
+const COLOR_SORT_ORDER: Record<AnyCardColor, number> = {
+  blue: 0,
+  red: 1,
+  green: 2,
+  yellow: 3,
+  wild: 4,
+};
+
+const VALUE_SORT_ORDER: Record<CardValue, number> = {
+  '0': 0,
+  '1': 1,
+  '2': 2,
+  '3': 3,
+  '4': 4,
+  '5': 5,
+  '6': 6,
+  '7': 7,
+  '8': 8,
+  '9': 9,
+  skip: 10,
+  reverse: 11,
+  draw2: 12,
+  wild: 13,
+  wild4: 14,
+};
+
+function sortHand(hand: Card[]): Card[] {
+  return [...hand].sort((a, b) => {
+    const colorDiff = COLOR_SORT_ORDER[a.color] - COLOR_SORT_ORDER[b.color];
+    if (colorDiff !== 0) return colorDiff;
+    const valDiff = VALUE_SORT_ORDER[a.value] - VALUE_SORT_ORDER[b.value];
+    if (valDiff !== 0) return valDiff;
+    return a.id.localeCompare(b.id);
+  });
+}
+
 const ACTIVE_COLOR_STYLES: Record<
   CardColor,
   { ring: string; glow: string; bg: string; label: string }
@@ -40,25 +79,25 @@ const ACTIVE_COLOR_STYLES: Record<
   red: {
     ring: 'border-rose-400/80 shadow-rose-500/40',
     glow: 'shadow-[0_0_24px_rgba(230,32,32,0.7)] ring-2 ring-rose-400/80',
-    bg: 'bg-[#E62020]',
+    bg: 'bg-[#E52222]',
     label: 'Red',
   },
   blue: {
     ring: 'border-sky-400/80 shadow-sky-500/40',
     glow: 'shadow-[0_0_24px_rgba(0,102,204,0.7)] ring-2 ring-sky-400/80',
-    bg: 'bg-[#0066CC]',
+    bg: 'bg-[#0065B8]',
     label: 'Blue',
   },
   green: {
     ring: 'border-emerald-400/80 shadow-emerald-500/40',
     glow: 'shadow-[0_0_24px_rgba(30,158,62,0.7)] ring-2 ring-emerald-400/80',
-    bg: 'bg-[#1E9E3E]',
+    bg: 'bg-[#239B38]',
     label: 'Green',
   },
   yellow: {
     ring: 'border-amber-300/90 shadow-amber-400/40',
     glow: 'shadow-[0_0_24px_rgba(255,210,0,0.7)] ring-2 ring-amber-300/80',
-    bg: 'bg-[#FFD200]',
+    bg: 'bg-[#FCD116]',
     label: 'Yellow',
   },
 };
@@ -202,7 +241,7 @@ const TurnTimerRing: React.FC<{
   );
 });
 
-/* Isolated local turn pill with countdown */
+/* Isolated local YOUR TURN! pill with live countdown */
 const LocalTurnPill: React.FC<{
   turnExpiresAt: number | null;
   turnTimerSeconds: number;
@@ -222,27 +261,33 @@ const LocalTurnPill: React.FC<{
 
   if (!isMyTurn) {
     return (
-      <span className="px-3 py-1 rounded-full bg-slate-950/65 text-white/75 text-xs font-bold">
+      <span className="px-3.5 py-1 rounded-full bg-slate-950/65 border border-white/10 text-white/75 text-xs font-bold">
         Waiting for {activePlayerName}...
       </span>
     );
   }
 
   return (
-    <div className="flex items-center gap-2 px-3.5 py-1 rounded-full bg-slate-950/80 border border-amber-300/60 shadow-lg text-xs font-bold">
-      <span className="font-display font-bold text-amber-300">
-        YOUR TURN{' '}
-        {pendingDrawStack > 0
-          ? `(Stack or Draw +${pendingDrawStack})`
-          : turnTimerSeconds > 0
-          ? `• ${rem}s`
-          : ''}
-      </span>
-    </div>
+    <motion.div
+      animate={{ scale: [1, 1.05, 1] }}
+      transition={{ repeat: Infinity, duration: 1.4, ease: 'easeInOut' }}
+      className="flex items-center gap-2 px-4 py-1 rounded-full bg-gradient-to-r from-amber-400 via-yellow-300 to-cyan-300 text-slate-950 border-2 border-white shadow-[0_0_20px_rgba(251,191,36,0.8)] text-xs sm:text-sm font-display font-extrabold"
+    >
+      <span>YOUR TURN!</span>
+      {pendingDrawStack > 0 ? (
+        <span className="px-1.5 py-0.2 rounded bg-rose-600 text-white text-[11px]">
+          Stack or +{pendingDrawStack}
+        </span>
+      ) : turnTimerSeconds > 0 ? (
+        <span className="px-1.5 py-0.2 rounded bg-slate-950/85 text-amber-300 text-[11px]">
+          {rem}s
+        </span>
+      ) : null}
+    </motion.div>
   );
 });
 
-/* Memoized Opponent Seat */
+/* Memoized Opponent Seat with Avatar, Name, Card Count & Fanned Face-Down Mini-Cards */
 const OpponentSeat: React.FC<{
   player: PlayerPublic;
   isTurn: boolean;
@@ -278,8 +323,10 @@ const OpponentSeat: React.FC<{
       return () => window.clearTimeout(t);
     }, [reaction]);
 
+    const miniCardCount = Math.min(5, Math.max(0, player.cardCount));
+
     return (
-      <div className="relative flex flex-col items-center">
+      <div className="relative flex flex-col items-center shrink-0">
         <AnimatePresence>
           {visibleReaction && (
             <motion.div
@@ -287,7 +334,7 @@ const OpponentSeat: React.FC<{
               initial={{ opacity: 0, y: 8, scale: 0.6 }}
               animate={{ opacity: 1, y: -6, scale: 1 }}
               exit={{ opacity: 0, y: -16, scale: 0.8 }}
-              className="absolute -top-8 z-30 px-2 py-0.5 rounded-2xl bg-white text-slate-900 font-bold text-xs shadow-lg whitespace-nowrap border border-slate-200"
+              className="absolute -top-8 z-30 px-2.5 py-0.5 rounded-2xl bg-white text-slate-900 font-bold text-xs shadow-lg whitespace-nowrap border border-slate-200 pointer-events-none"
             >
               {visibleReaction.content}
             </motion.div>
@@ -324,25 +371,26 @@ const OpponentSeat: React.FC<{
             isBouncing
               ? { y: [0, -7, 0], scale: [1, 1.08, 1] }
               : isTurn
-              ? { scale: 1.05 }
+              ? { scale: 1.06 }
               : { scale: 1 }
           }
           transition={{ type: 'spring', stiffness: 380, damping: 22 }}
-          className={`relative flex items-center gap-1.5 sm:gap-2 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-2xl md:backdrop-blur-md border transition ${
+          className={`relative flex items-center gap-2 px-2.5 py-1.5 rounded-2xl md:backdrop-blur-md border transition ${
             isTurn
-              ? 'bg-slate-900/85 border-amber-300/85'
-              : 'bg-slate-950/65 border-white/15'
+              ? 'bg-slate-900/90 border-cyan-300 shadow-[0_0_24px_rgba(34,211,238,0.55)]'
+              : 'bg-slate-950/70 border-white/15'
           }`}
         >
+          {/* Neon active turn halo ring */}
           {isTurn && (
             <motion.div
               layoutId="active-turn-spotlight"
               transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-              className="absolute -inset-1 rounded-[18px] border-2 border-amber-300/80 shadow-[0_0_18px_rgba(251,191,36,0.5)] pointer-events-none"
+              className="absolute -inset-1 rounded-[18px] border-2 border-cyan-300/90 shadow-[0_0_22px_rgba(34,211,238,0.65)] pointer-events-none"
             />
           )}
 
-          <div className="relative w-9 h-9 sm:w-11 sm:h-11 flex items-center justify-center shrink-0">
+          <div className="relative w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center shrink-0">
             {isTurn && turnTimerSeconds > 0 && turnExpiresAt && (
               <TurnTimerRing
                 turnExpiresAt={turnExpiresAt}
@@ -351,7 +399,7 @@ const OpponentSeat: React.FC<{
               />
             )}
             <div
-              className="w-7 h-7 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-sm sm:text-lg border-2 border-white/80 shadow"
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-base sm:text-lg border-2 border-white/85 shadow"
               style={{ background: `linear-gradient(135deg, ${player.avatarColor}, #0f172a)` }}
             >
               {player.avatar}
@@ -359,13 +407,20 @@ const OpponentSeat: React.FC<{
           </div>
 
           <div className="text-left min-w-0">
-            <div className="text-[11px] sm:text-sm font-bold text-white leading-tight max-w-[64px] sm:max-w-[82px] truncate flex items-center gap-1">
+            <div className="text-[11px] sm:text-sm font-bold text-white leading-tight max-w-[72px] sm:max-w-[90px] truncate flex items-center gap-1">
               {player.name}
               {!player.connected && <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />}
             </div>
-            <div className="flex items-center gap-1 mt-0.5">
-              <span className="text-[10px] sm:text-[11px] font-display font-bold px-1.5 rounded bg-white/15 text-amber-200">
-                {player.cardCount}
+
+            <div className="flex items-center gap-1.5 mt-0.5">
+              <span
+                className={`text-[10px] sm:text-[11px] font-display font-bold px-1.5 rounded ${
+                  player.cardCount === 1
+                    ? 'bg-rose-600 text-white'
+                    : 'bg-white/15 text-amber-200'
+                }`}
+              >
+                {player.cardCount} {player.cardCount === 1 ? 'card' : 'cards'}
               </span>
               {player.hasCalledUno && (
                 <span className="text-[9px] sm:text-[10px] font-display font-bold px-1 rounded bg-red-600 text-white animate-pulse">
@@ -383,6 +438,23 @@ const OpponentSeat: React.FC<{
               )}
             </div>
           </div>
+
+          {/* Fanned face-down mini-cards indicator */}
+          {miniCardCount > 0 && (
+            <div className="hidden sm:flex items-center pl-1 pr-0.5">
+              {Array.from({ length: miniCardCount }).map((_, i) => (
+                <div
+                  key={i}
+                  className={`w-3 h-4 rounded-[2px] bg-[#141414] border border-white/90 shadow-sm ${
+                    i === 0 ? '' : '-ml-1.5'
+                  }`}
+                  style={{
+                    transform: `rotate(${(i - (miniCardCount - 1) / 2) * 8}deg)`,
+                  }}
+                />
+              ))}
+            </div>
+          )}
         </motion.div>
 
         {isCatchable && (
@@ -391,7 +463,7 @@ const OpponentSeat: React.FC<{
             animate={{ scale: [1, 1.1, 1] }}
             transition={{ repeat: Infinity, duration: 0.9 }}
             onClick={() => onCatchUno(player.id)}
-            className="mt-1 px-3 py-1 rounded-full bg-rose-600 active:scale-95 text-white font-display font-bold text-xs shadow-lg border border-white cursor-pointer"
+            className="mt-1 px-3 py-1 rounded-full bg-rose-600 active:scale-95 text-white font-display font-bold text-xs shadow-lg border border-white cursor-pointer pointer-events-auto"
           >
             CATCH! (+2)
           </motion.button>
@@ -443,7 +515,17 @@ export const Table: React.FC<TableProps> = ({
 
   const me = state.players.find((p) => p.id === state.myId);
   const isMyTurn = state.currentTurnPlayerId === state.myId;
-  const canPlayAny = state.hand.some((c) => isPlayableClient(c, state));
+
+  // Auto-sort local player's hand: Blue -> Red -> Green -> Yellow -> Wild
+  const sortedHand = useMemo(() => sortHand(state.hand), [state.hand]);
+  const canPlayAny = sortedHand.some((c) => isPlayableClient(c, state));
+
+  const showDrawPin =
+    isMyTurn &&
+    !canPlayAny &&
+    !state.pendingDrawnPlay &&
+    !state.pendingChallenge &&
+    !state.pendingSwapChoice;
 
   const opponents = useMemo(() => {
     const myIdx = state.players.findIndex((p) => p.id === state.myId);
@@ -503,8 +585,8 @@ export const Table: React.FC<TableProps> = ({
   const colorStyle = ACTIVE_COLOR_STYLES[state.activeColor];
   const showUnoButton =
     me &&
-    ((state.hand.length === 2 && isMyTurn && canPlayAny) ||
-      (state.hand.length === 1 && !me.hasCalledUno));
+    ((sortedHand.length === 2 && isMyTurn && canPlayAny) ||
+      (sortedHand.length === 1 && !me.hasCalledUno));
 
   const themes: TableTheme[] = ['royal', 'teal', 'emerald', 'mahogany'];
   const cycleTheme = () => {
@@ -514,6 +596,29 @@ export const Table: React.FC<TableProps> = ({
 
   const activePlayerName =
     state.players.find((p) => p.id === state.currentTurnPlayerId)?.name || 'opponent';
+
+  const renderSeat = (p: PlayerPublic) => (
+    <OpponentSeat
+      key={p.id}
+      player={p}
+      isTurn={state.currentTurnPlayerId === p.id}
+      isCatchable={state.unoVulnerablePlayerId === p.id}
+      isSkipped={skippedPlayerId === p.id}
+      isUnoBurst={unoBurstPlayerId === p.id}
+      isBouncing={lastActionPlayerId === p.id}
+      turnExpiresAt={state.turnExpiresAt}
+      turnTimerSeconds={state.settings.turnTimerSeconds}
+      is2v2={state.settings.mode === '2v2'}
+      reaction={reactions.find((r) => r.playerId === p.id)}
+      onCatchUno={onCatchUno}
+    />
+  );
+
+  // Separate opponents cleanly into distinct seats (never merged/overlapping)
+  const isFourPlayer = opponents.length === 3;
+  const topOpponents = isFourPlayer ? [opponents[1]] : opponents;
+  const leftOpponent = isFourPlayer ? opponents[0] : null;
+  const rightOpponent = isFourPlayer ? opponents[2] : null;
 
   return (
     <div className="relative h-full w-full flex flex-col justify-between overflow-hidden select-none">
@@ -579,159 +684,182 @@ export const Table: React.FC<TableProps> = ({
         </div>
       </header>
 
-      {/* Opponents Row */}
-      <div className="relative z-10 flex flex-wrap items-start justify-center gap-1.5 sm:gap-4 px-2 pt-1.5 sm:pt-3">
-        {opponents.map((p) => {
-          const playerReaction = reactions.find((r) => r.playerId === p.id);
-          return (
-            <OpponentSeat
-              key={p.id}
-              player={p}
-              isTurn={state.currentTurnPlayerId === p.id}
-              isCatchable={state.unoVulnerablePlayerId === p.id}
-              isSkipped={skippedPlayerId === p.id}
-              isUnoBurst={unoBurstPlayerId === p.id}
-              isBouncing={lastActionPlayerId === p.id}
-              turnExpiresAt={state.turnExpiresAt}
-              turnTimerSeconds={state.settings.turnTimerSeconds}
-              is2v2={state.settings.mode === '2v2'}
-              reaction={playerReaction}
-              onCatchUno={onCatchUno}
-            />
-          );
-        })}
+      {/* Top Opponent Seats (1P centered, 2P Top-Left & Top-Right, 4P Top-Center, 5+P evenly spaced arc) */}
+      <div
+        className={`relative z-10 w-full flex flex-wrap items-start pt-2 sm:pt-3 px-3 sm:px-10 gap-2.5 sm:gap-5 ${
+          opponents.length === 2 ? 'justify-between max-w-3xl mx-auto' : 'justify-center'
+        }`}
+      >
+        {topOpponents.map(renderSeat)}
       </div>
 
-      {/* Center Oval Tabletop (z-10) */}
-      <div className="relative z-10 flex-1 flex items-center justify-center px-3 py-2">
-        <div
-          className="relative w-[288px] h-[168px] sm:w-[480px] sm:h-[250px] rounded-[110px] sm:rounded-[135px] border-[5px] sm:border-[8px] border-[#b68d40]/55 ring-1 sm:ring-2 ring-amber-200/20 table-rim bg-black/20 flex items-center justify-center gap-7 sm:gap-14 transition-colors duration-300"
-        >
-          {/* Warm overhead center spotlight */}
-          <div className="hidden md:block absolute inset-0 rounded-[128px] bg-[radial-gradient(circle_at_50%_45%,rgba(255,248,220,0.16)_0%,transparent_65%)] pointer-events-none" />
+      {/* Middle Arena: Optional Left/Right Seats (for 4-player) + Center Oval Tabletop */}
+      <div className="relative z-10 flex-1 flex items-center justify-center px-2 sm:px-6 py-2">
+        {leftOpponent && (
+          <div className="hidden md:flex items-center mr-4 lg:mr-8">{renderSeat(leftOpponent)}</div>
+        )}
 
-          {/* Rotating direction ring indicator */}
-          <motion.div
-            animate={{ rotate: state.direction === 1 ? 360 : -360 }}
-            transition={{ repeat: Infinity, duration: 14, ease: 'linear' }}
-            className={`absolute inset-2 sm:inset-2.5 rounded-[104px] sm:rounded-[120px] border-2 border-dashed ${colorStyle.ring} opacity-60 pointer-events-none`}
-          />
+        {/* Mobile 4-player compact left/right row above center if needed */}
+        <div className="flex flex-col items-center">
+          {isFourPlayer && (
+            <div className="flex md:hidden items-center justify-between w-full max-w-xs mb-2 gap-3">
+              {leftOpponent && renderSeat(leftOpponent)}
+              {rightOpponent && renderSeat(rightOpponent)}
+            </div>
+          )}
 
-          {/* Direction badge */}
-          <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-slate-950/90 border border-amber-300/40 flex items-center gap-1 text-[10px] sm:text-[11px] font-bold text-white/95 shadow">
-            {state.direction === 1 ? (
-              <>
-                <RotateCw className="w-3 h-3 text-amber-300" />
-                Clockwise
-              </>
-            ) : (
-              <>
-                <RotateCcw className="w-3 h-3 text-sky-300" />
-                Counter-CW
-              </>
-            )}
-          </div>
+          <div
+            className="relative w-[288px] h-[168px] sm:w-[480px] sm:h-[250px] rounded-[110px] sm:rounded-[135px] border-[5px] sm:border-[8px] border-[#b68d40]/55 ring-1 sm:ring-2 ring-amber-200/20 table-rim bg-black/20 flex items-center justify-center gap-7 sm:gap-14 transition-colors duration-300"
+          >
+            {/* Warm overhead center spotlight */}
+            <div className="hidden md:block absolute inset-0 rounded-[128px] bg-[radial-gradient(circle_at_50%_45%,rgba(255,248,220,0.16)_0%,transparent_65%)] pointer-events-none" />
 
-          {/* Active color badge */}
-          <div className="absolute -bottom-3.5 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-slate-950/90 border border-white/25 flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold text-white shadow">
-            <span className={`w-2.5 h-2.5 rounded-full ${colorStyle.bg} border border-white`} />
-            {colorStyle.label}
-            {state.pendingDrawStack > 0 && (
-              <span className="ml-1 px-1.5 rounded bg-rose-600 text-white font-display">
-                +{state.pendingDrawStack}
-              </span>
-            )}
-          </div>
-
-          {/* 3D Stacked Draw Pile */}
-          <div className="relative flex flex-col items-center">
-            <div className="hidden sm:block absolute -inset-2.5 rounded-2xl bg-black/35 border border-amber-300/20 shadow-inner pointer-events-none" />
+            {/* Rotating neon direction ring indicator */}
             <motion.div
-              key={`deck_${shuffleKey}`}
-              animate={shuffleKey > 0 ? { rotate: [0, -6, 6, -4, 4, 0], scale: [1, 1.05, 1] } : undefined}
-              transition={{ duration: 0.45 }}
-              className="relative"
-            >
-              <div className="absolute top-1.5 left-1.5 opacity-60 pointer-events-none">
-                <UnoCard faceDown size="md" />
-              </div>
-              <motion.div
-                whileTap={isMyTurn ? { scale: 0.94 } : undefined}
-                className="relative"
-              >
-                <UnoCard
-                  faceDown
-                  size="md"
-                  onClick={isMyTurn ? onDrawCard : undefined}
-                  className={
-                    isMyTurn && (!canPlayAny || state.pendingDrawStack > 0)
-                      ? 'ring-3 ring-amber-300 shadow-[0_0_20px_rgba(251,191,36,0.75)]'
-                      : ''
-                  }
-                />
-                <span className="absolute -bottom-2 -right-2 px-2 py-0.5 rounded-full bg-slate-900 border border-white/35 text-[10px] sm:text-[11px] font-display font-bold text-white shadow">
-                  {state.drawPileCount}
-                </span>
-              </motion.div>
-            </motion.div>
-          </div>
-
-          {/* Visible Thrown / Discard Pile (last 5-8 cards + staggered fan for stacked +2/+4) */}
-          <div className="relative w-20 sm:w-24 aspect-[2.5/3.5] flex items-center justify-center">
-            <div
-              className={`absolute -inset-2.5 sm:-inset-3 rounded-3xl ${colorStyle.glow} opacity-65 pointer-events-none transition-all duration-300`}
+              animate={{ rotate: state.direction === 1 ? 360 : -360 }}
+              transition={{ repeat: Infinity, duration: 12, ease: 'linear' }}
+              className={`absolute inset-2 sm:inset-2.5 rounded-[104px] sm:rounded-[120px] border-2 border-dashed ${colorStyle.ring} opacity-65 pointer-events-none`}
             />
 
-            {state.discardPile.map((card, idx) => {
-              const isTop = idx === state.discardPile.length - 1;
-              const stackIndexFromEnd = state.discardPile.length - 1 - idx;
-              const isPartOfStack =
-                stackedDrawCount > 1 && stackIndexFromEnd < stackedDrawCount;
-              const stackFanPos = isPartOfStack
-                ? stackedDrawCount - 1 - stackIndexFromEnd - (stackedDrawCount - 1) / 2
-                : 0;
+            {/* Direction badge */}
+            <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-slate-950/90 border border-amber-300/40 flex items-center gap-1 text-[10px] sm:text-[11px] font-bold text-white/95 shadow pointer-events-none">
+              {state.direction === 1 ? (
+                <>
+                  <RotateCw className="w-3 h-3 text-amber-300" />
+                  Clockwise
+                </>
+              ) : (
+                <>
+                  <RotateCcw className="w-3 h-3 text-sky-300" />
+                  Counter-CW
+                </>
+              )}
+            </div>
 
-              return (
-                <motion.div
-                  key={card.id}
-                  initial={
-                    isTop
-                      ? { scale: 1.24, y: 40, opacity: 0.4, rotate: (card.rotation || 0) - 10 }
-                      : false
-                  }
-                  animate={{
-                    scale: isTop ? 1.04 : 0.96,
-                    x: isPartOfStack ? stackFanPos * 12 : isTop ? 0 : card.offsetX || 0,
-                    y: isPartOfStack ? stackFanPos * -5 - 4 : isTop ? -3 : card.offsetY || 0,
-                    opacity: isTop || isPartOfStack ? 1 : 0.88,
-                    rotate: isPartOfStack ? stackFanPos * 8 : card.rotation || 0,
-                  }}
-                  transition={{ type: 'spring', stiffness: 350, damping: 22 }}
-                  style={{ zIndex: idx + 1 }}
-                  className="absolute inset-0 flex items-center justify-center"
-                >
-                  <UnoCard card={card} size="md" sevenZeroActive={state.settings.sevenZero} />
-                </motion.div>
-              );
-            })}
+            {/* Active color badge */}
+            <div className="absolute -bottom-3.5 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-slate-950/90 border border-white/25 flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold text-white shadow pointer-events-none">
+              <span className={`w-2.5 h-2.5 rounded-full ${colorStyle.bg} border border-white`} />
+              {colorStyle.label}
+              {state.pendingDrawStack > 0 && (
+                <span className="ml-1 px-1.5 rounded bg-rose-600 text-white font-display">
+                  +{state.pendingDrawStack}
+                </span>
+              )}
+            </div>
 
-            {state.pendingDrawStack > 0 && (
+            {/* 3D Stacked Draw Pile + Bouncing DRAW! Pin */}
+            <div className="relative flex flex-col items-center">
+              <AnimatePresence>
+                {showDrawPin && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -12, scale: 0.8 }}
+                    animate={{ opacity: 1, y: [0, -7, 0], scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.7 }}
+                    transition={{
+                      y: { repeat: Infinity, duration: 0.75, ease: 'easeInOut' },
+                      opacity: { duration: 0.2 },
+                    }}
+                    className="absolute -top-11 z-30 flex flex-col items-center pointer-events-none"
+                  >
+                    <span className="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-rose-600 to-amber-500 border-2 border-white text-white font-display font-extrabold text-[11px] sm:text-xs shadow-[0_0_18px_rgba(251,191,36,0.9)] whitespace-nowrap">
+                      DRAW!
+                    </span>
+                    <ArrowDown className="w-4 h-4 text-amber-300 drop-shadow-[0_2px_2px_rgba(0,0,0,0.9)] -mt-0.5" />
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <div className="hidden sm:block absolute -inset-2.5 rounded-2xl bg-black/35 border border-amber-300/20 shadow-inner pointer-events-none" />
               <motion.div
-                key={`stack_badge_${state.pendingDrawStack}`}
-                initial={{ scale: 0.6 }}
-                animate={{ scale: [1.15, 1, 1.08, 1] }}
+                key={`deck_${shuffleKey}`}
+                animate={shuffleKey > 0 ? { rotate: [0, -6, 6, -4, 4, 0], scale: [1, 1.05, 1] } : undefined}
                 transition={{ duration: 0.45 }}
-                className="absolute -top-6 z-30 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-gradient-to-r from-rose-600 via-red-600 to-amber-500 border-2 border-white text-white font-display font-bold text-[11px] sm:text-sm shadow-[0_0_16px_rgba(239,68,68,0.85)] whitespace-nowrap pointer-events-none"
+                className="relative"
               >
-                STACK: +{state.pendingDrawStack}
+                <div className="absolute top-1.5 left-1.5 opacity-60 pointer-events-none">
+                  <UnoCard faceDown size="md" />
+                </div>
+                <motion.div whileTap={isMyTurn ? { scale: 0.94 } : undefined} className="relative">
+                  <UnoCard
+                    faceDown
+                    size="md"
+                    onClick={isMyTurn ? onDrawCard : undefined}
+                    className={
+                      showDrawPin || (isMyTurn && state.pendingDrawStack > 0)
+                        ? 'ring-4 ring-amber-300 shadow-[0_0_26px_rgba(251,191,36,0.9)] animate-pulse'
+                        : isMyTurn
+                        ? 'ring-2 ring-amber-200/70'
+                        : ''
+                    }
+                  />
+                  <span className="absolute -bottom-2 -right-2 px-2 py-0.5 rounded-full bg-slate-900 border border-white/35 text-[10px] sm:text-[11px] font-display font-bold text-white shadow pointer-events-none">
+                    {state.drawPileCount}
+                  </span>
+                </motion.div>
               </motion.div>
-            )}
+            </div>
+
+            {/* Visible Thrown / Discard Pile */}
+            <div className="relative w-20 sm:w-24 aspect-[2.5/3.5] flex items-center justify-center">
+              <div
+                className={`absolute -inset-2.5 sm:-inset-3 rounded-3xl ${colorStyle.glow} opacity-65 pointer-events-none transition-all duration-300`}
+              />
+
+              {state.discardPile.map((card, idx) => {
+                const isTop = idx === state.discardPile.length - 1;
+                const stackIndexFromEnd = state.discardPile.length - 1 - idx;
+                const isPartOfStack =
+                  stackedDrawCount > 1 && stackIndexFromEnd < stackedDrawCount;
+                const stackFanPos = isPartOfStack
+                  ? stackedDrawCount - 1 - stackIndexFromEnd - (stackedDrawCount - 1) / 2
+                  : 0;
+
+                return (
+                  <motion.div
+                    key={card.id}
+                    initial={
+                      isTop
+                        ? { scale: 1.24, y: 40, opacity: 0.4, rotate: (card.rotation || 0) - 10 }
+                        : false
+                    }
+                    animate={{
+                      scale: isTop ? 1.04 : 0.96,
+                      x: isPartOfStack ? stackFanPos * 12 : isTop ? 0 : card.offsetX || 0,
+                      y: isPartOfStack ? stackFanPos * -5 - 4 : isTop ? -3 : card.offsetY || 0,
+                      opacity: isTop || isPartOfStack ? 1 : 0.88,
+                      rotate: isPartOfStack ? stackFanPos * 8 : card.rotation || 0,
+                    }}
+                    transition={{ type: 'spring', stiffness: 350, damping: 22 }}
+                    style={{ zIndex: idx + 1 }}
+                    className="absolute inset-0 flex items-center justify-center pointer-events-none"
+                  >
+                    <UnoCard card={card} size="md" sevenZeroActive={state.settings.sevenZero} />
+                  </motion.div>
+                );
+              })}
+
+              {state.pendingDrawStack > 0 && (
+                <motion.div
+                  key={`stack_badge_${state.pendingDrawStack}`}
+                  initial={{ scale: 0.6 }}
+                  animate={{ scale: [1.15, 1, 1.08, 1] }}
+                  transition={{ duration: 0.45 }}
+                  className="absolute -top-6 z-30 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-gradient-to-r from-rose-600 via-red-600 to-amber-500 border-2 border-white text-white font-display font-bold text-[11px] sm:text-sm shadow-[0_0_16px_rgba(239,68,68,0.85)] whitespace-nowrap pointer-events-none"
+                >
+                  STACK: +{state.pendingDrawStack}
+                </motion.div>
+              )}
+            </div>
           </div>
         </div>
 
+        {rightOpponent && (
+          <div className="hidden md:flex items-center ml-4 lg:ml-8">{renderSeat(rightOpponent)}</div>
+        )}
+
         {/* 2v2 Teammate Hand Peek */}
         {state.settings.mode === '2v2' && state.teammateHand && (
-          <div className="hidden lg:flex flex-col items-start gap-1 absolute left-4 top-1/2 -translate-y-1/2 bg-slate-950/60 backdrop-blur-md p-2.5 rounded-2xl border border-sky-400/30 max-w-[190px]">
+          <div className="hidden lg:flex flex-col items-start gap-1 absolute left-4 bottom-2 bg-slate-950/60 backdrop-blur-md p-2.5 rounded-2xl border border-sky-400/30 max-w-[190px]">
             <span className="text-[10px] font-bold uppercase tracking-wider text-sky-300">
               Partner&apos;s Hand ({state.teammateHand.length})
             </span>
@@ -813,7 +941,7 @@ export const Table: React.FC<TableProps> = ({
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 10 }}
-            className="md:hidden fixed top-14 right-3 z-40 p-2 rounded-2xl bg-slate-900/95 border border-white/15 shadow-2xl flex flex-wrap gap-1.5 max-w-[240px]"
+            className="md:hidden fixed top-14 right-3 z-50 pointer-events-auto p-2 rounded-2xl bg-slate-900/95 border border-white/15 shadow-2xl flex flex-wrap gap-1.5 max-w-[240px]"
           >
             {QUICK_REACTIONS.map((rx) => (
               <button
@@ -831,10 +959,23 @@ export const Table: React.FC<TableProps> = ({
         )}
       </AnimatePresence>
 
-      {/* Bottom Controls + Responsive Swipeable/Fanned Hand (z-20 pointer-events-auto) */}
-      <div className="relative z-20 pointer-events-auto pt-1 pb-safe px-2 flex flex-col items-center gap-1.5">
-        {/* Thumb-friendly Action Row: Desktop Reactions + Draw / Discard All / UNO! */}
-        <div className="w-full max-w-4xl flex items-center justify-between gap-2 px-1">
+      {/* Bottom Controls + Sorted Player Hand with Active Turn Aura */}
+      <div
+        className={`relative z-20 pointer-events-auto pt-1 pb-safe px-2 flex flex-col items-center gap-1.5 transition-all ${
+          isMyTurn ? 'border-t border-amber-300/35 bg-gradient-to-t from-amber-500/10 via-cyan-500/5 to-transparent' : ''
+        }`}
+      >
+        {/* Smooth pulsing golden/cyan aura glow behind hand when it's MY turn */}
+        {isMyTurn && (
+          <motion.div
+            animate={{ opacity: [0.35, 0.7, 0.35] }}
+            transition={{ repeat: Infinity, duration: 1.8, ease: 'easeInOut' }}
+            className="absolute inset-x-8 bottom-4 h-28 rounded-full bg-gradient-to-r from-amber-400/25 via-cyan-400/25 to-amber-400/25 blur-2xl pointer-events-none"
+          />
+        )}
+
+        {/* Thumb-friendly Action Row */}
+        <div className="relative z-10 w-full max-w-4xl flex items-center justify-between gap-2 px-1">
           <div className="hidden md:flex items-center gap-1 overflow-x-auto no-scrollbar py-1">
             {QUICK_REACTIONS.map((rx) => (
               <button
@@ -884,18 +1025,27 @@ export const Table: React.FC<TableProps> = ({
           </div>
         </div>
 
-        {/* Bottom Player Hand: Swipeable Tight Rail on Mobile, Fanned Arc on Desktop */}
-        <div className="relative w-full flex items-end justify-start sm:justify-center overflow-x-auto no-scrollbar pt-7 pb-2 px-4 sm:px-6 min-h-[134px] sm:min-h-[172px]">
+        {/* YOUR TURN! Pill directly above cards */}
+        <LocalTurnPill
+          turnExpiresAt={state.turnExpiresAt}
+          turnTimerSeconds={state.settings.turnTimerSeconds}
+          pendingDrawStack={state.pendingDrawStack}
+          isMyTurn={isMyTurn}
+          activePlayerName={activePlayerName}
+        />
+
+        {/* Auto-Sorted Hand (Blue -> Red -> Green -> Yellow -> Wild) */}
+        <div className="relative z-10 w-full flex items-end justify-start sm:justify-center overflow-x-auto no-scrollbar pt-6 pb-2 px-4 sm:px-6 min-h-[132px] sm:min-h-[168px]">
           <div className="flex items-end mx-auto">
             <AnimatePresence mode="popLayout">
-              {state.hand.map((card, idx) => {
+              {sortedHand.map((card, idx) => {
                 const playable = isPlayableClient(card, state);
-                const mid = (state.hand.length - 1) / 2;
+                const mid = (sortedHand.length - 1) / 2;
                 const offset = idx - mid;
                 const angle = Math.max(-16, Math.min(16, offset * 2));
                 const lift = Math.abs(offset) * 1.4;
                 const overlap =
-                  state.hand.length > 10 ? '-ml-7 sm:-ml-10' : '-ml-5 sm:-ml-7';
+                  sortedHand.length > 10 ? '-ml-7 sm:-ml-10' : '-ml-5 sm:-ml-7';
 
                 return (
                   <motion.div
@@ -929,18 +1079,9 @@ export const Table: React.FC<TableProps> = ({
             </AnimatePresence>
           </div>
         </div>
-
-        {/* Local player turn indicator */}
-        <LocalTurnPill
-          turnExpiresAt={state.turnExpiresAt}
-          turnTimerSeconds={state.settings.turnTimerSeconds}
-          pendingDrawStack={state.pendingDrawStack}
-          isMyTurn={isMyTurn}
-          activePlayerName={activePlayerName}
-        />
       </div>
 
-      {/* 7-0 Swap Rule Player Picker Modal */}
+      {/* 7-SWAP Player Picker Modal with Exact Card Counts */}
       <AnimatePresence>
         {state.pendingSwapChoice && (
           <motion.div
@@ -956,36 +1097,54 @@ export const Table: React.FC<TableProps> = ({
               transition={{ type: 'spring', stiffness: 360, damping: 24 }}
               className="w-full max-w-md max-h-[88dvh] flex flex-col rounded-3xl bg-slate-900 border border-sky-400/50 shadow-2xl p-5 space-y-3"
             >
-              <div className="flex items-center justify-center gap-2 text-sky-300 font-display text-xl sm:text-2xl font-bold text-center">
+              <div className="flex items-center justify-center gap-2 text-sky-300 font-display text-lg sm:text-xl font-bold text-center">
                 <ArrowLeftRight className="w-5 h-5 shrink-0" />
-                Swap Hands With...
+                7 SWAP — Choose Player to Swap Hands With
               </div>
               <p className="text-xs text-white/65 text-center">
-                You played a <span className="font-bold text-white">7</span>! Tap an opponent to
-                swap hands.
+                Pick any opponent to exchange your entire hand with theirs.
               </p>
 
-              <div className="space-y-2 overflow-y-auto pr-1">
-                {opponents.map((p) => (
-                  <button
-                    key={p.id}
-                    onClick={() => onChooseSwapTarget(p.id)}
-                    className="w-full flex items-center justify-between px-4 py-3 rounded-2xl bg-white/10 active:scale-95 hover:bg-sky-500/25 border border-white/15 hover:border-sky-400 transition cursor-pointer"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div
-                        className="w-10 h-10 rounded-full flex items-center justify-center text-xl border-2 border-white/60 shadow"
-                        style={{ background: `linear-gradient(135deg, ${p.avatarColor}, #0f172a)` }}
-                      >
-                        {p.avatar}
+              <div className="space-y-2.5 overflow-y-auto pr-1">
+                {opponents.map((p) => {
+                  const isOneCard = p.cardCount === 1;
+                  return (
+                    <button
+                      key={p.id}
+                      onClick={() => onChooseSwapTarget(p.id)}
+                      className={`w-full flex items-center justify-between px-3.5 py-3 rounded-2xl border active:scale-95 transition cursor-pointer ${
+                        isOneCard
+                          ? 'bg-rose-500/15 border-rose-400/70 hover:bg-rose-500/25'
+                          : 'bg-white/10 border-white/15 hover:bg-sky-500/25 hover:border-sky-400'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div
+                          className="w-11 h-11 rounded-full flex items-center justify-center text-xl border-2 border-white/80 shadow shrink-0"
+                          style={{
+                            background: `linear-gradient(135deg, ${p.avatarColor}, #0f172a)`,
+                          }}
+                        >
+                          {p.avatar}
+                        </div>
+                        <div className="text-left min-w-0">
+                          <div className="font-bold text-white text-sm truncate">{p.name}</div>
+                          <div
+                            className={`text-xs font-display font-bold ${
+                              isOneCard ? 'text-rose-300' : 'text-amber-300'
+                            }`}
+                          >
+                            {p.cardCount} {p.cardCount === 1 ? 'Card (UNO!)' : 'Cards'}
+                          </div>
+                        </div>
                       </div>
-                      <span className="font-bold text-white text-sm">{p.name}</span>
-                    </div>
-                    <span className="px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 font-display font-bold text-xs">
-                      {p.cardCount} {p.cardCount === 1 ? 'card' : 'cards'}
-                    </span>
-                  </button>
-                ))}
+
+                      <span className="px-3 py-1.5 rounded-xl bg-sky-500 text-white font-display font-bold text-xs shadow flex items-center gap-1 shrink-0">
+                        ⇄ Swap
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </motion.div>
           </motion.div>
