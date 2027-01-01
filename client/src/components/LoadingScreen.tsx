@@ -81,15 +81,17 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ progress }) => {
         })}
       </div>
 
-      {/* Glowing UNO! emblem */}
+      {/* Glowing UNO! logo image */}
       <motion.div
         animate={{ scale: [1, 1.06, 1] }}
         transition={{ repeat: Infinity, duration: 1.6, ease: 'easeInOut' }}
-        className="px-6 py-2 rounded-2xl bg-gradient-to-br from-[#E62020] via-rose-600 to-[#E5A800] border-2 border-white shadow-[0_0_40px_rgba(251,191,36,0.6)] -rotate-2 mb-6"
+        className="mb-6 rounded-2xl overflow-hidden shadow-[0_0_40px_rgba(251,191,36,0.55)] border-2 border-white/80"
       >
-        <span className="font-display text-4xl sm:text-5xl font-bold tracking-tight text-[#FFD200] drop-shadow-[0_3px_0_rgba(0,0,0,0.85)]">
-          UNO!
-        </span>
+        <img
+          src="/uno%20logo.jpg"
+          alt="UNO"
+          className="w-36 sm:w-44 h-auto object-contain block"
+        />
       </motion.div>
 
       {/* Progress bar */}

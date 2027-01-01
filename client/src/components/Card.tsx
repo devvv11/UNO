@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { motion, MotionStyle } from 'framer-motion';
-import { AnyCardColor, Card as CardType, CardValue } from '../types';
+import { AnyCardColor, Card as CardType, CardColor, CardValue } from '../types';
 
 interface CardProps {
   card?: CardType;
@@ -10,6 +10,7 @@ interface CardProps {
   dimmed?: boolean;
   selected?: boolean;
   sevenZeroActive?: boolean;
+  chosenColor?: CardColor;
   onClick?: () => void;
   className?: string;
   style?: React.CSSProperties;
@@ -23,6 +24,13 @@ const SOLID_COLORS: Record<AnyCardColor, string> = {
   green: 'bg-[#239B38]',
   yellow: 'bg-[#FCD116]',
   wild: 'bg-[#141414]',
+};
+
+const OVAL_FILL_COLORS: Record<CardColor, string> = {
+  red: 'bg-[#E52222]',
+  blue: 'bg-[#0065B8]',
+  green: 'bg-[#239B38]',
+  yellow: 'bg-[#FCD116]',
 };
 
 const SIZE_CLASSES = {
@@ -202,6 +210,7 @@ const UnoCardComponent: React.FC<CardProps> = ({
   dimmed = false,
   selected = false,
   sevenZeroActive = false,
+  chosenColor,
   onClick,
   className = '',
   style,
@@ -303,14 +312,20 @@ const UnoCardComponent: React.FC<CardProps> = ({
         <CornerEmblem value={card.value} size={size} />
       </div>
 
-      {/* Classic Angled White Oval: solid white on Wild/+4, clean white outline on Number/Action */}
+      {/* Classic Angled White Oval: solid white (or chosenColor) on Wild/+4, clean white outline on Number/Action */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
         {isWild ? (
-          <div className="w-[82%] h-[72%] rounded-[50%] bg-white rotate-[24deg] flex items-center justify-center">
+          <motion.div
+            animate={chosenColor ? { scale: [1, 1.06, 1] } : undefined}
+            transition={{ duration: 0.45 }}
+            className={`w-[82%] h-[72%] rounded-[50%] rotate-[24deg] flex items-center justify-center transition-colors duration-300 ${
+              chosenColor ? `${OVAL_FILL_COLORS[chosenColor]} border-[3px] border-white` : 'bg-white'
+            }`}
+          >
             <div className="-rotate-[24deg] flex items-center justify-center">
               <CenterSymbol value={card.value} color={card.color} size={size} />
             </div>
-          </div>
+          </motion.div>
         ) : (
           <div
             className={`w-[82%] h-[72%] rounded-[50%] ${

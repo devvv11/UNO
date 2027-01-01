@@ -287,9 +287,54 @@ const LocalTurnPill: React.FC<{
   );
 });
 
-/* Memoized Opponent Seat with Avatar, Name, Card Count & Fanned Face-Down Mini-Cards */
+/* Isolated 5-second start countdown overlay with sound ticks */
+const StartCountdownOverlay: React.FC<{ countdownEndsAt: number }> = React.memo(
+  ({ countdownEndsAt }) => {
+    const [sec, setSec] = useState(() =>
+      Math.max(0, Math.ceil((countdownEndsAt - Date.now()) / 1000))
+    );
+    const lastTickRef = useRef<number | null>(null);
+
+    useEffect(() => {
+      const tick = () => {
+        const rem = Math.max(0, Math.ceil((countdownEndsAt - Date.now()) / 1000));
+        setSec(rem);
+        if (rem >= 1 && rem <= 5 && lastTickRef.current !== rem) {
+          lastTickRef.current = rem;
+          soundEngine.playTimerTick(rem <= 2);
+        }
+      };
+      tick();
+      const id = setInterval(tick, 100);
+      return () => clearInterval(id);
+    }, [countdownEndsAt]);
+
+    return (
+      <div className="fixed inset-0 z-40 pointer-events-none flex items-center justify-center px-4">
+        <motion.div
+          key={sec}
+          initial={{ scale: 0.65, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          exit={{ scale: 1.15, opacity: 0 }}
+          transition={{ type: 'spring', stiffness: 420, damping: 22 }}
+          className="px-8 py-5 rounded-3xl bg-slate-950/85 border-2 border-amber-300 shadow-[0_0_50px_rgba(251,191,36,0.65)] text-center"
+        >
+          <div className="text-xs sm:text-sm font-bold uppercase tracking-widest text-amber-300 mb-1">
+            {sec > 0 ? 'Game Starting In' : 'Dealing Cards!'}
+          </div>
+          <div className="font-display text-5xl sm:text-6xl font-extrabold text-white drop-shadow-[0_3px_0_#000]">
+            {sec > 0 ? sec : 'DEAL!'}
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
+);
+
+/* Memoized Opponent Seat with Avatar, Name & Visual Fanned Face-Down Mini-Cards (No numeric count badge) */
 const OpponentSeat: React.FC<{
   player: PlayerPublic;
+  displayCardCount: number;
   isTurn: boolean;
   isCatchable: boolean;
   isSkipped: boolean;
@@ -303,6 +348,7 @@ const OpponentSeat: React.FC<{
 }> = React.memo(
   ({
     player,
+    displayCardCount,
     isTurn,
     isCatchable,
     isSkipped,
@@ -323,7 +369,12 @@ const OpponentSeat: React.FC<{
       return () => window.clearTimeout(t);
     }, [reaction]);
 
-    const miniCardCount = Math.min(5, Math.max(0, player.cardCount));
+    const overlapClass =
+      displayCardCount > 10
+        ? '-ml-2.5'
+        : displayCardCount > 6
+        ? '-ml-2'
+        : '-ml-1.5';
 
     return (
       <div className="relative flex flex-col items-center shrink-0">
@@ -407,23 +458,14 @@ const OpponentSeat: React.FC<{
           </div>
 
           <div className="text-left min-w-0">
-            <div className="text-[11px] sm:text-sm font-bold text-white leading-tight max-w-[72px] sm:max-w-[90px] truncate flex items-center gap-1">
+            <div className="text-[11px] sm:text-sm font-bold text-white leading-tight max-w-[72px] sm:max-w-[96px] truncate flex items-center gap-1">
               {player.name}
               {!player.connected && <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />}
             </div>
 
-            <div className="flex items-center gap-1.5 mt-0.5">
-              <span
-                className={`text-[10px] sm:text-[11px] font-display font-bold px-1.5 rounded ${
-                  player.cardCount === 1
-                    ? 'bg-rose-600 text-white'
-                    : 'bg-white/15 text-amber-200'
-                }`}
-              >
-                {player.cardCount} {player.cardCount === 1 ? 'card' : 'cards'}
-              </span>
+            <div className="flex items-center gap-1 mt-0.5">
               {player.hasCalledUno && (
-                <span className="text-[9px] sm:text-[10px] font-display font-bold px-1 rounded bg-red-600 text-white animate-pulse">
+                <span className="text-[9px] sm:text-[10px] font-display font-bold px-1.5 rounded bg-red-600 text-white animate-pulse">
                   UNO!
                 </span>
               )}
@@ -437,24 +479,30 @@ const OpponentSeat: React.FC<{
                 </span>
               )}
             </div>
-          </div>
 
-          {/* Fanned face-down mini-cards indicator */}
-          {miniCardCount > 0 && (
-            <div className="hidden sm:flex items-center pl-1 pr-0.5">
-              {Array.from({ length: miniCardCount }).map((_, i) => (
-                <div
-                  key={i}
-                  className={`w-3 h-4 rounded-[2px] bg-[#141414] border border-white/90 shadow-sm ${
-                    i === 0 ? '' : '-ml-1.5'
-                  }`}
-                  style={{
-                    transform: `rotate(${(i - (miniCardCount - 1) / 2) * 8}deg)`,
-                  }}
-                />
-              ))}
-            </div>
-          )}
+            {/* Visual Fanned Face-Down Cards matching real card count (no numeric badge) */}
+            {displayCardCount > 0 && (
+              <div className="flex items-center pt-1 pl-0.5 max-w-[110px] sm:max-w-[140px] overflow-hidden">
+                {Array.from({ length: displayCardCount }).map((_, i) => {
+                  const mid = (displayCardCount - 1) / 2;
+                  const rot = Math.max(-16, Math.min(16, (i - mid) * 3.5));
+                  return (
+                    <motion.div
+                      key={i}
+                      initial={{ y: 24, opacity: 0, scale: 0.5 }}
+                      animate={{ y: 0, opacity: 1, scale: 1, rotate: rot }}
+                      transition={{ type: 'spring', stiffness: 360, damping: 24 }}
+                      className={`w-3.5 h-5 sm:w-4 sm:h-6 rounded-[3px] bg-[#141414] border border-white/95 shadow-sm shrink-0 flex items-center justify-center ${
+                        i === 0 ? '' : overlapClass
+                      }`}
+                    >
+                      <div className="w-2 h-2.5 rounded-[50%] bg-[#E52222] rotate-[22deg]" />
+                    </motion.div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </motion.div>
 
         {isCatchable && (
@@ -506,6 +554,40 @@ export const Table: React.FC<TableProps> = ({
   const [chatInput, setChatInput] = useState('');
   const [lastSeenChatCount, setLastSeenChatCount] = useState(0);
   const [copied, setCopied] = useState(false);
+  const [nowTs, setNowTs] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!state.countdownEndsAt && !state.dealingEndsAt) return;
+    const tick = () => setNowTs(Date.now());
+    tick();
+    const id = setInterval(tick, 60);
+    return () => clearInterval(id);
+  }, [state.countdownEndsAt, state.dealingEndsAt]);
+
+  const isCountingDown = Boolean(state.countdownEndsAt && nowTs < state.countdownEndsAt);
+  const isDealing = Boolean(
+    state.countdownEndsAt &&
+      state.dealingEndsAt &&
+      nowTs >= state.countdownEndsAt &&
+      nowTs < state.dealingEndsAt
+  );
+  const stepMs = state.players.length > 5 ? 100 : 155;
+  const totalDealtCards =
+    isCountingDown
+      ? 0
+      : isDealing && state.countdownEndsAt
+      ? Math.floor((nowTs - state.countdownEndsAt) / stepMs) + 1
+      : state.players.length * 7;
+
+  const dealtCountForSeat = (seatIdx: number): number => {
+    if (!isCountingDown && !isDealing) return -1;
+    if (isCountingDown) return 0;
+    const n = state.players.length;
+    if (n === 0) return 0;
+    const rounds = Math.floor(totalDealtCards / n);
+    const rem = totalDealtCards % n;
+    return Math.min(7, rounds + (seatIdx < rem ? 1 : 0));
+  };
 
   useEffect(() => {
     if (chatOpen) setLastSeenChatCount(chatMessages.length);
@@ -514,13 +596,20 @@ export const Table: React.FC<TableProps> = ({
   const unreadCount = chatOpen ? 0 : Math.max(0, chatMessages.length - lastSeenChatCount);
 
   const me = state.players.find((p) => p.id === state.myId);
-  const isMyTurn = state.currentTurnPlayerId === state.myId;
+  const isMyTurn = !isCountingDown && !isDealing && state.currentTurnPlayerId === state.myId;
 
   // Auto-sort local player's hand: Blue -> Red -> Green -> Yellow -> Wild
   const sortedHand = useMemo(() => sortHand(state.hand), [state.hand]);
-  const canPlayAny = sortedHand.some((c) => isPlayableClient(c, state));
+  const myDealtLimit = me ? dealtCountForSeat(me.seatIndex) : -1;
+  const visibleHand = useMemo(
+    () => (myDealtLimit === -1 ? sortedHand : sortedHand.slice(0, myDealtLimit)),
+    [sortedHand, myDealtLimit]
+  );
+  const canPlayAny = visibleHand.some((c) => isPlayableClient(c, state));
 
   const showDrawPin =
+    !isCountingDown &&
+    !isDealing &&
     isMyTurn &&
     !canPlayAny &&
     !state.pendingDrawnPlay &&
@@ -597,22 +686,27 @@ export const Table: React.FC<TableProps> = ({
   const activePlayerName =
     state.players.find((p) => p.id === state.currentTurnPlayerId)?.name || 'opponent';
 
-  const renderSeat = (p: PlayerPublic) => (
-    <OpponentSeat
-      key={p.id}
-      player={p}
-      isTurn={state.currentTurnPlayerId === p.id}
-      isCatchable={state.unoVulnerablePlayerId === p.id}
-      isSkipped={skippedPlayerId === p.id}
-      isUnoBurst={unoBurstPlayerId === p.id}
-      isBouncing={lastActionPlayerId === p.id}
-      turnExpiresAt={state.turnExpiresAt}
-      turnTimerSeconds={state.settings.turnTimerSeconds}
-      is2v2={state.settings.mode === '2v2'}
-      reaction={reactions.find((r) => r.playerId === p.id)}
-      onCatchUno={onCatchUno}
-    />
-  );
+  const renderSeat = (p: PlayerPublic) => {
+    const dealtLimit = dealtCountForSeat(p.seatIndex);
+    const displayCount = dealtLimit === -1 ? p.cardCount : Math.min(p.cardCount, dealtLimit);
+    return (
+      <OpponentSeat
+        key={p.id}
+        player={p}
+        displayCardCount={displayCount}
+        isTurn={!isCountingDown && !isDealing && state.currentTurnPlayerId === p.id}
+        isCatchable={state.unoVulnerablePlayerId === p.id}
+        isSkipped={skippedPlayerId === p.id}
+        isUnoBurst={unoBurstPlayerId === p.id}
+        isBouncing={lastActionPlayerId === p.id}
+        turnExpiresAt={state.turnExpiresAt}
+        turnTimerSeconds={state.settings.turnTimerSeconds}
+        is2v2={state.settings.mode === '2v2'}
+        reaction={reactions.find((r) => r.playerId === p.id)}
+        onCatchUno={onCatchUno}
+      />
+    );
+  };
 
   // Separate opponents cleanly into distinct seats (never merged/overlapping)
   const isFourPlayer = opponents.length === 3;
@@ -625,6 +719,11 @@ export const Table: React.FC<TableProps> = ({
       {/* Compact Top HUD */}
       <header className="relative z-20 flex items-center justify-between px-2.5 sm:px-5 py-2 bg-slate-950/75 md:bg-slate-950/40 md:backdrop-blur-md border-b border-white/10">
         <div className="flex items-center gap-1.5 sm:gap-2">
+          <img
+            src="/uno%20logo.jpg"
+            alt="UNO"
+            className="h-7 sm:h-8 w-auto rounded-lg object-contain border border-white/30 shadow-sm shrink-0"
+          />
           <span className="px-2 py-1 rounded-lg bg-amber-400 text-slate-950 font-display font-bold text-xs sm:text-sm tracking-wider shadow">
             {state.roomCode}
           </span>
@@ -833,7 +932,12 @@ export const Table: React.FC<TableProps> = ({
                     style={{ zIndex: idx + 1 }}
                     className="absolute inset-0 flex items-center justify-center pointer-events-none"
                   >
-                    <UnoCard card={card} size="md" sevenZeroActive={state.settings.sevenZero} />
+                    <UnoCard
+                      card={card}
+                      size="md"
+                      sevenZeroActive={state.settings.sevenZero}
+                      chosenColor={isTop ? state.activeColor : undefined}
+                    />
                   </motion.div>
                 );
               })}
@@ -1038,20 +1142,20 @@ export const Table: React.FC<TableProps> = ({
         <div className="relative z-10 w-full flex items-end justify-start sm:justify-center overflow-x-auto no-scrollbar pt-6 pb-2 px-4 sm:px-6 min-h-[132px] sm:min-h-[168px]">
           <div className="flex items-end mx-auto">
             <AnimatePresence mode="popLayout">
-              {sortedHand.map((card, idx) => {
-                const playable = isPlayableClient(card, state);
-                const mid = (sortedHand.length - 1) / 2;
+              {visibleHand.map((card, idx) => {
+                const playable = !isCountingDown && !isDealing && isPlayableClient(card, state);
+                const mid = (visibleHand.length - 1) / 2;
                 const offset = idx - mid;
                 const angle = Math.max(-16, Math.min(16, offset * 2));
                 const lift = Math.abs(offset) * 1.4;
                 const overlap =
-                  sortedHand.length > 10 ? '-ml-7 sm:-ml-10' : '-ml-5 sm:-ml-7';
+                  visibleHand.length > 10 ? '-ml-7 sm:-ml-10' : '-ml-5 sm:-ml-7';
 
                 return (
                   <motion.div
                     key={card.id}
                     layout
-                    initial={{ y: -120, scale: 0.6, rotateY: 180, opacity: 0 }}
+                    initial={{ y: -150, scale: 0.48, rotateY: 180, opacity: 0 }}
                     animate={{
                       y: lift,
                       scale: 1,
@@ -1060,7 +1164,7 @@ export const Table: React.FC<TableProps> = ({
                       rotate: angle,
                     }}
                     exit={{ y: -110, scale: 0.7, opacity: 0 }}
-                    transition={{ type: 'spring', stiffness: 330, damping: 25 }}
+                    transition={{ type: 'spring', stiffness: 280, damping: 22 }}
                     className={`${idx === 0 ? '' : overlap} shrink-0`}
                     style={{ zIndex: idx + 1 }}
                   >
@@ -1068,7 +1172,7 @@ export const Table: React.FC<TableProps> = ({
                       card={card}
                       size="md"
                       playable={playable}
-                      dimmed={isMyTurn && !playable}
+                      dimmed={!isCountingDown && !isDealing && isMyTurn && !playable}
                       sevenZeroActive={state.settings.sevenZero}
                       tiltEnabled={playable}
                       onClick={() => handleCardClick(card)}
@@ -1080,6 +1184,13 @@ export const Table: React.FC<TableProps> = ({
           </div>
         </div>
       </div>
+
+      {/* 5-Second Pre-Deal Countdown Overlay */}
+      <AnimatePresence>
+        {isCountingDown && state.countdownEndsAt && (
+          <StartCountdownOverlay countdownEndsAt={state.countdownEndsAt} />
+        )}
+      </AnimatePresence>
 
       {/* 7-SWAP Player Picker Modal with Exact Card Counts */}
       <AnimatePresence>

@@ -72,8 +72,12 @@ export class GameRoom {
   private pendingSwapChoice: string | null = null;
   private unoVulnerablePlayerId: string | null = null;
 
+  private countdownEndsAt: number | null = null;
+  private dealingEndsAt: number | null = null;
   private turnExpiresAt: number | null = null;
   private matchExpiresAt: number | null = null;
+  private countdownTimerHandle: NodeJS.Timeout | null = null;
+  private dealCompleteTimerHandle: NodeJS.Timeout | null = null;
   private turnTimerHandle: NodeJS.Timeout | null = null;
   private matchTimerHandle: NodeJS.Timeout | null = null;
   private winner: WinnerInfo | null = null;
@@ -90,6 +94,14 @@ export class GameRoom {
   }
 
   private clearTimers(): void {
+    if (this.countdownTimerHandle) {
+      clearTimeout(this.countdownTimerHandle);
+      this.countdownTimerHandle = null;
+    }
+    if (this.dealCompleteTimerHandle) {
+      clearTimeout(this.dealCompleteTimerHandle);
+      this.dealCompleteTimerHandle = null;
+    }
     if (this.turnTimerHandle) {
       clearTimeout(this.turnTimerHandle);
       this.turnTimerHandle = null;
@@ -288,16 +300,8 @@ export class GameRoom {
         ? colors[Math.floor(Math.random() * colors.length)]
         : firstCard.color;
 
-    this.callbacks.onEffect(this, { type: 'deal', playerCount: this.players.length });
-
     // Apply first card action per official rules
     if (firstCard.value === 'skip') {
-      const skipped = this.players[0];
-      this.callbacks.onEffect(this, {
-        type: 'skip',
-        targetPlayerId: skipped.id,
-        byPlayerId: 'dealer',
-      });
       this.advanceTurn(1);
     } else if (firstCard.value === 'reverse') {
       this.direction = -1;
@@ -306,35 +310,43 @@ export class GameRoom {
       } else {
         this.currentTurnIndex = this.players.length - 1;
       }
-      this.callbacks.onEffect(this, {
-        type: 'reverse',
-        direction: this.direction,
-        byPlayerId: 'dealer',
-        actedAsSkip: this.players.length === 2,
-      });
     } else if (firstCard.value === 'draw2') {
       const victim = this.players[0];
       const drawn = this.drawCardsInternal(2);
       victim.hand.push(...drawn);
-      this.callbacks.onEffect(this, {
-        type: 'draw_penalty',
-        targetPlayerId: victim.id,
-        amount: 2,
-        byPlayerId: 'dealer',
-      });
       this.advanceTurn(1);
     }
 
-    if (this.settings.fast3MinTimer) {
-      this.matchExpiresAt = Date.now() + 180_000;
-      this.matchTimerHandle = setTimeout(() => {
-        this.endGameByTimeOrForfeit();
-      }, 180_000);
-    } else {
-      this.matchExpiresAt = null;
-    }
+    const COUNTDOWN_MS = 5000;
+    const stepMs = this.players.length > 5 ? 100 : 155;
+    const dealMs = this.players.length * 7 * stepMs + 450;
 
-    this.scheduleTurnTimer();
+    this.countdownEndsAt = Date.now() + COUNTDOWN_MS;
+    this.dealingEndsAt = this.countdownEndsAt + dealMs;
+    this.turnExpiresAt = null;
+    this.matchExpiresAt = null;
+
+    this.countdownTimerHandle = setTimeout(() => {
+      this.countdownTimerHandle = null;
+      this.callbacks.onEffect(this, { type: 'deal', playerCount: this.players.length });
+    }, COUNTDOWN_MS);
+
+    this.dealCompleteTimerHandle = setTimeout(() => {
+      this.dealCompleteTimerHandle = null;
+      this.countdownEndsAt = null;
+      this.dealingEndsAt = null;
+
+      if (this.settings.fast3MinTimer) {
+        this.matchExpiresAt = Date.now() + 180_000;
+        this.matchTimerHandle = setTimeout(() => {
+          this.endGameByTimeOrForfeit();
+        }, 180_000);
+      }
+
+      this.scheduleTurnTimer();
+      this.callbacks.onStateChange(this);
+    }, COUNTDOWN_MS + dealMs);
+
     this.callbacks.onStateChange(this);
     return { ok: true };
   }
@@ -437,6 +449,9 @@ export class GameRoom {
     discardAllSameColor = false
   ): { ok: true } | { ok: false; error: string } {
     if (this.phase !== 'playing') return { ok: false, error: 'Game is not active.' };
+    if (this.dealingEndsAt && Date.now() < this.dealingEndsAt) {
+      return { ok: false, error: 'Please wait for cards to finish dealing.' };
+    }
     if (this.pendingChallenge) return { ok: false, error: 'Waiting for Wild +4 challenge decision.' };
     if (this.pendingSwapChoice) return { ok: false, error: 'Waiting for 7-0 hand swap target.' };
     if (this.pendingDrawnPlay) return { ok: false, error: 'Choose to Play or Pass the drawn card.' };
@@ -693,6 +708,9 @@ export class GameRoom {
 
   public drawCard(playerId: string): { ok: true } | { ok: false; error: string } {
     if (this.phase !== 'playing') return { ok: false, error: 'Game is not active.' };
+    if (this.dealingEndsAt && Date.now() < this.dealingEndsAt) {
+      return { ok: false, error: 'Please wait for cards to finish dealing.' };
+    }
     if (this.pendingChallenge) return { ok: false, error: 'Respond to Wild +4 first.' };
     if (this.pendingSwapChoice) return { ok: false, error: 'Choose a player to swap hands with.' };
     if (this.pendingDrawnPlay) return { ok: false, error: 'Choose Play or Pass for your drawn card.' };
@@ -999,6 +1017,8 @@ export class GameRoom {
           : null,
       pendingSwapChoice: this.pendingSwapChoice === playerId,
       unoVulnerablePlayerId: this.unoVulnerablePlayerId,
+      countdownEndsAt: this.countdownEndsAt,
+      dealingEndsAt: this.dealingEndsAt,
       turnExpiresAt: this.turnExpiresAt,
       matchExpiresAt: this.matchExpiresAt,
       winner: this.winner,

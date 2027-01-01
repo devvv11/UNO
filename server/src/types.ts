@@ -98,6 +98,8 @@ export interface ClientGameState {
   pendingDrawnPlay: Card | null;
   pendingSwapChoice: boolean;
   unoVulnerablePlayerId: string | null;
+  countdownEndsAt: number | null;
+  dealingEndsAt: number | null;
   turnExpiresAt: number | null;
   matchExpiresAt: number | null;
   winner: WinnerInfo | null;
