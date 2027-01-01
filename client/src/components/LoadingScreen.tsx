@@ -36,7 +36,7 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ progress }) => {
       initial={{ opacity: 1 }}
       exit={{ opacity: 0, scale: 1.04 }}
       transition={{ duration: 0.45, ease: 'easeOut' }}
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center table-royal overflow-hidden select-none p-6"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center table-royal overflow-hidden select-none pointer-events-none p-6"
     >
       {/* Felt weave & bokeh */}
       <div className="absolute inset-0 felt-weave pointer-events-none" />

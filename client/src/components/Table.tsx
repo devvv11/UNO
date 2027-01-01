@@ -598,8 +598,8 @@ export const Table: React.FC<TableProps> = ({
         })}
       </div>
 
-      {/* Center Oval Tabletop */}
-      <div className="relative flex-1 flex items-center justify-center px-3 py-2">
+      {/* Center Oval Tabletop (z-10) */}
+      <div className="relative z-10 flex-1 flex items-center justify-center px-3 py-2">
         <div
           className="relative w-[288px] h-[168px] sm:w-[480px] sm:h-[250px] rounded-[110px] sm:rounded-[135px] border-[5px] sm:border-[8px] border-[#b68d40]/55 ring-1 sm:ring-2 ring-amber-200/20 table-rim bg-black/20 flex items-center justify-center gap-7 sm:gap-14 transition-colors duration-300"
         >
@@ -827,8 +827,8 @@ export const Table: React.FC<TableProps> = ({
         )}
       </AnimatePresence>
 
-      {/* Bottom Controls + Responsive Swipeable/Fanned Hand */}
-      <div className="relative z-20 pt-1 pb-safe px-2 flex flex-col items-center gap-1.5">
+      {/* Bottom Controls + Responsive Swipeable/Fanned Hand (z-20 pointer-events-auto) */}
+      <div className="relative z-20 pointer-events-auto pt-1 pb-safe px-2 flex flex-col items-center gap-1.5">
         {/* Thumb-friendly Action Row: Desktop Reactions + Draw / Discard All / UNO! */}
         <div className="w-full max-w-4xl flex items-center justify-between gap-2 px-1">
           <div className="hidden md:flex items-center gap-1 overflow-x-auto no-scrollbar py-1">
@@ -943,7 +943,7 @@ export const Table: React.FC<TableProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 md:backdrop-blur-sm p-4"
+            className="fixed inset-0 z-50 pointer-events-auto flex items-center justify-center bg-black/75 md:backdrop-blur-sm p-4"
           >
             <motion.div
               initial={{ scale: 0.88, y: 20 }}
@@ -995,7 +995,7 @@ export const Table: React.FC<TableProps> = ({
             initial={{ x: 320, opacity: 0 }}
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: 320, opacity: 0 }}
-            className="fixed top-14 right-2 sm:right-3 bottom-24 w-[calc(100vw-1rem)] max-w-xs z-40 rounded-2xl bg-slate-900/95 md:backdrop-blur-xl border border-white/15 shadow-2xl flex flex-col overflow-hidden"
+            className="fixed top-14 right-2 sm:right-3 bottom-24 w-[calc(100vw-1rem)] max-w-xs z-50 pointer-events-auto rounded-2xl bg-slate-900/95 md:backdrop-blur-xl border border-white/15 shadow-2xl flex flex-col overflow-hidden"
           >
             <div className="px-4 py-2.5 border-b border-white/10 flex items-center justify-between">
               <span className="font-display font-bold text-sm text-white">Table Chat</span>

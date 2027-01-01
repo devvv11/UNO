@@ -87,7 +87,7 @@ export const EffectsOverlay: React.FC<EffectsProps> = React.memo(({
 }) => {
   const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
   return (
-    <>
+    <div className="fixed inset-0 z-30 pointer-events-none">
       <ConfettiCanvas active={confettiActive} />
 
       {/* Radial shockwave ring on +2 / +4 / UNO */}
@@ -218,6 +218,6 @@ export const EffectsOverlay: React.FC<EffectsProps> = React.memo(({
           </motion.div>
         )}
       </AnimatePresence>
-    </>
+    </div>
   );
 });

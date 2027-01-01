@@ -247,11 +247,13 @@ const UnoCardComponent: React.FC<CardProps> = ({
       whileTap={playable ? { scale: 0.94 } : undefined}
       transition={{ type: 'spring', stiffness: 400, damping: 25 }}
       style={{
-        transformStyle: 'preserve-3d',
+        transformStyle: canTilt ? 'preserve-3d' : undefined,
         willChange: playable ? 'transform' : undefined,
         ...(style as MotionStyle),
       }}
-      className={`relative select-none border-white shadow-[0_6px_14px_rgba(0,0,0,0.45)] md:shadow-[0_12px_26px_rgba(0,0,0,0.52),0_3px_6px_rgba(0,0,0,0.3)] overflow-hidden ${bgClass} ${sizeClass} ${
+      className={`relative select-none touch-manipulation border-white shadow-[0_6px_14px_rgba(0,0,0,0.45)] md:shadow-[0_12px_26px_rgba(0,0,0,0.52),0_3px_6px_rgba(0,0,0,0.3)] overflow-hidden ${bgClass} ${sizeClass} ${
+        onClick ? 'pointer-events-auto' : ''
+      } ${
         playable
           ? 'cursor-pointer ring-2 ring-amber-300 shadow-[0_0_16px_rgba(253,224,71,0.55)] md:shadow-[0_0_22px_rgba(253,224,71,0.55),0_12px_26px_rgba(0,0,0,0.5)]'
           : ''
