@@ -1,11 +1,11 @@
-export function isCardPlayable(card, topCard, activeColor, pendingDrawStack, pendingDrawType, settings) {
+export function isCardPlayable(card, topCard, activeColor, pendingDrawStack, pendingDrawType, _settings) {
     if (pendingDrawStack > 0) {
-        if (!settings.stacking)
-            return false;
-        if (pendingDrawType === 'draw2' && card.value === 'draw2')
+        if (pendingDrawType === 'draw2' && (card.value === 'draw2' || card.value === 'wild4')) {
             return true;
-        if (pendingDrawType === 'wild4' && card.value === 'wild4')
+        }
+        if (pendingDrawType === 'wild4' && card.value === 'wild4') {
             return true;
+        }
         return false;
     }
     if (card.color === 'wild')

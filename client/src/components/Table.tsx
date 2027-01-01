@@ -104,9 +104,12 @@ function isPlayableClient(card: Card, state: ClientGameState): boolean {
   }
 
   if (state.pendingDrawStack > 0) {
-    if (!state.settings.stacking) return false;
-    if (state.pendingDrawType === 'draw2' && card.value === 'draw2') return true;
-    if (state.pendingDrawType === 'wild4' && card.value === 'wild4') return true;
+    if (state.pendingDrawType === 'draw2' && (card.value === 'draw2' || card.value === 'wild4')) {
+      return true;
+    }
+    if (state.pendingDrawType === 'wild4' && card.value === 'wild4') {
+      return true;
+    }
     return false;
   }
 
@@ -453,17 +456,18 @@ export const Table: React.FC<TableProps> = ({
   }, [state.players, state.myId]);
 
   const stackedDrawCount = useMemo(() => {
-    if (state.pendingDrawStack <= 0 || !state.pendingDrawType) return 0;
+    if (state.pendingDrawStack <= 0) return 0;
     let count = 0;
     for (let i = state.discardPile.length - 1; i >= 0; i--) {
-      if (state.discardPile[i].value === state.pendingDrawType) {
+      const v = state.discardPile[i].value;
+      if (v === 'draw2' || v === 'wild4') {
         count += 1;
       } else {
         break;
       }
     }
     return count;
-  }, [state.discardPile, state.pendingDrawStack, state.pendingDrawType]);
+  }, [state.discardPile, state.pendingDrawStack]);
 
   const handleCardClick = (card: Card) => {
     if (!isPlayableClient(card, state)) return;

@@ -43,7 +43,7 @@ export const DEFAULT_SETTINGS: RoomSettings = {
   turnTimerSeconds: 10,
   jumpIn: false,
   sevenZero: true,
-  stacking: false,
+  stacking: true,
   drawUntilPlay: false,
   discardAll: false,
 };
@@ -221,11 +221,11 @@ export class GameRoom {
       next.drawUntilPlay = true;
       next.discardAll = true;
     } else if (patch.mode === 'classic') {
-      next.stacking = false;
+      next.stacking = true;
       next.drawUntilPlay = false;
       next.discardAll = false;
     } else if (patch.mode === '2v2') {
-      next.stacking = false;
+      next.stacking = true;
       next.drawUntilPlay = false;
       next.discardAll = false;
     }
@@ -566,40 +566,13 @@ export class GameRoom {
         this.advanceTurn(1);
       }
     } else if (card.value === 'draw2') {
-      if (this.settings.stacking) {
-        this.pendingDrawStack += 2;
-        this.pendingDrawType = 'draw2';
-        this.advanceTurn(1);
-      } else {
-        this.advanceTurn(1);
-        const victim = this.players[this.currentTurnIndex];
-        const drawn = this.drawCardsInternal(2);
-        victim.hand.push(...drawn);
-        victim.hasCalledUno = false;
-        this.callbacks.onEffect(this, {
-          type: 'draw_penalty',
-          targetPlayerId: victim.id,
-          amount: 2,
-          byPlayerId: player.id,
-        });
-        this.advanceTurn(1);
-      }
+      this.pendingDrawStack += 2;
+      this.pendingDrawType = 'draw2';
+      this.advanceTurn(1);
     } else if (card.value === 'wild4') {
-      if (this.settings.stacking) {
-        this.pendingDrawStack += 4;
-        this.pendingDrawType = 'wild4';
-        this.advanceTurn(1);
-      } else {
-        // Official Wild Draw Four Challenge!
-        this.advanceTurn(1);
-        const challenger = this.players[this.currentTurnIndex];
-        this.pendingChallenge = {
-          challengerId: challenger.id,
-          offenderId: player.id,
-          wasLegal: wild4Legal,
-          drawCount: 4,
-        };
-      }
+      this.pendingDrawStack += 4;
+      this.pendingDrawType = 'wild4';
+      this.advanceTurn(1);
     } else if (this.settings.sevenZero && card.value === '0') {
       this.rotateAllHands();
       this.advanceTurn(1);

@@ -6,12 +6,15 @@ export function isCardPlayable(
   activeColor: CardColor,
   pendingDrawStack: number,
   pendingDrawType: 'draw2' | 'wild4' | null,
-  settings: RoomSettings
+  _settings: RoomSettings
 ): boolean {
   if (pendingDrawStack > 0) {
-    if (!settings.stacking) return false;
-    if (pendingDrawType === 'draw2' && card.value === 'draw2') return true;
-    if (pendingDrawType === 'wild4' && card.value === 'wild4') return true;
+    if (pendingDrawType === 'draw2' && (card.value === 'draw2' || card.value === 'wild4')) {
+      return true;
+    }
+    if (pendingDrawType === 'wild4' && card.value === 'wild4') {
+      return true;
+    }
     return false;
   }
 
