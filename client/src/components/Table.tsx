@@ -71,6 +71,9 @@ interface TableProps {
   reactions: ReactionEvent[];
   chatMessages: ChatMessage[];
   shuffleKey?: number;
+  lastActionPlayerId?: string | null;
+  skippedPlayerId?: string | null;
+  unoBurstPlayerId?: string | null;
   onPlayCard: (cardId: string, chosenColor?: CardColor, discardAll?: boolean) => void;
   onDrawCard: () => void;
   onPlayDrawnCard: (play: boolean, chosenColor?: CardColor) => void;
@@ -127,6 +130,9 @@ export const Table: React.FC<TableProps> = ({
   reactions,
   chatMessages,
   shuffleKey = 0,
+  lastActionPlayerId = null,
+  skippedPlayerId = null,
+  unoBurstPlayerId = null,
   onPlayCard,
   onDrawCard,
   onPlayDrawnCard,
@@ -257,6 +263,20 @@ export const Table: React.FC<TableProps> = ({
   const myRemainingCeil = Math.ceil(turnRemainingSec);
   const myTimerColor = getTimerColor(turnRemainingSec);
 
+  // Count consecutive stacked +2 or +4 cards at the top of discardPile
+  const stackedDrawCount = useMemo(() => {
+    if (state.pendingDrawStack <= 0 || !state.pendingDrawType) return 0;
+    let count = 0;
+    for (let i = state.discardPile.length - 1; i >= 0; i--) {
+      if (state.discardPile[i].value === state.pendingDrawType) {
+        count += 1;
+      } else {
+        break;
+      }
+    }
+    return count;
+  }, [state.discardPile, state.pendingDrawStack, state.pendingDrawType]);
+
   return (
     <div className="relative h-full w-full flex flex-col justify-between overflow-hidden select-none">
       {/* Top HUD */}
@@ -329,6 +349,9 @@ export const Table: React.FC<TableProps> = ({
           );
           const strokeColor = isTurn ? getTimerColor(turnRemainingSec) : '#fbbf24';
           const isUrgent = isTurn && turnRemainingSec <= 3 && state.settings.turnTimerSeconds > 0;
+          const isBouncing = lastActionPlayerId === p.id || Boolean(recentReaction);
+          const isSkipped = skippedPlayerId === p.id;
+          const isUnoBurst = unoBurstPlayerId === p.id;
 
           return (
             <div key={p.id} className="relative flex flex-col items-center">
@@ -347,14 +370,57 @@ export const Table: React.FC<TableProps> = ({
                 )}
               </AnimatePresence>
 
+              {/* Skip ban stamp over skipped avatar */}
+              <AnimatePresence>
+                {isSkipped && (
+                  <motion.div
+                    initial={{ scale: 2, opacity: 0, rotate: -20 }}
+                    animate={{ scale: 1, opacity: 1, rotate: 0 }}
+                    exit={{ scale: 0.6, opacity: 0 }}
+                    className="absolute -top-3 z-30 w-10 h-10 rounded-full bg-rose-600 border-2 border-white shadow-xl flex items-center justify-center text-white font-display font-bold text-lg pointer-events-none"
+                  >
+                    ⊘
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              {/* UNO! / Catch radial burst */}
+              <AnimatePresence>
+                {isUnoBurst && (
+                  <motion.div
+                    initial={{ scale: 0.5, opacity: 1 }}
+                    animate={{ scale: 1.7, opacity: 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.8 }}
+                    className="absolute inset-0 rounded-2xl border-4 border-amber-300 pointer-events-none z-20"
+                  />
+                )}
+              </AnimatePresence>
+
               <motion.div
-                animate={isTurn ? { scale: 1.06 } : { scale: 1 }}
+                animate={
+                  isBouncing
+                    ? { y: [0, -8, 0], scale: [1, 1.09, 1] }
+                    : isTurn
+                    ? { scale: 1.06 }
+                    : { scale: 1 }
+                }
+                transition={{ type: 'spring', stiffness: 400, damping: 20 }}
                 className={`relative flex items-center gap-2 px-2.5 py-1.5 rounded-2xl backdrop-blur-md border transition ${
                   isTurn
-                    ? 'bg-slate-900/75 border-amber-300/80 shadow-[0_0_24px_rgba(251,191,36,0.4)]'
+                    ? 'bg-slate-900/80 border-amber-300/85'
                     : 'bg-slate-950/50 border-white/15'
                 }`}
               >
+                {/* Gliding Turn Transition Spotlight */}
+                {isTurn && (
+                  <motion.div
+                    layoutId="active-turn-spotlight"
+                    transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+                    className="absolute -inset-1 rounded-[18px] border-2 border-amber-300/80 shadow-[0_0_26px_rgba(251,191,36,0.55)] pointer-events-none"
+                  />
+                )}
+
                 {/* Avatar with 10s circular countdown progress ring */}
                 <div
                   className={`relative w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center ${
@@ -386,8 +452,10 @@ export const Table: React.FC<TableProps> = ({
                     </svg>
                   )}
                   <div
-                    className="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-base sm:text-lg border-2 border-white/75 shadow"
-                    style={{ backgroundColor: p.avatarColor }}
+                    className="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-base sm:text-lg border-2 border-white/80 shadow"
+                    style={{
+                      background: `linear-gradient(135deg, ${p.avatarColor}, #0f172a)`,
+                    }}
                   >
                     {p.avatar}
                   </div>
@@ -522,7 +590,7 @@ export const Table: React.FC<TableProps> = ({
             </motion.div>
           </div>
 
-          {/* Visible Thrown / Discard Pile (last 5-8 cards with scatter & active color glow) */}
+          {/* Visible Thrown / Discard Pile (last 5-8 cards + staggered fan for stacked +2/+4) */}
           <div className="relative w-20 sm:w-24 aspect-[2.5/3.5] flex items-center justify-center">
             {/* Active color halo around discard pile */}
             <div
@@ -531,6 +599,13 @@ export const Table: React.FC<TableProps> = ({
 
             {state.discardPile.map((card, idx) => {
               const isTop = idx === state.discardPile.length - 1;
+              const stackIndexFromEnd = state.discardPile.length - 1 - idx;
+              const isPartOfStack =
+                stackedDrawCount > 1 && stackIndexFromEnd < stackedDrawCount;
+              const stackFanPos = isPartOfStack
+                ? stackedDrawCount - 1 - stackIndexFromEnd - (stackedDrawCount - 1) / 2
+                : 0;
+
               return (
                 <motion.div
                   key={card.id}
@@ -541,19 +616,32 @@ export const Table: React.FC<TableProps> = ({
                   }
                   animate={{
                     scale: isTop ? 1.04 : 0.96,
-                    x: isTop ? 0 : card.offsetX || 0,
-                    y: isTop ? -3 : card.offsetY || 0,
-                    opacity: isTop ? 1 : 0.88,
-                    rotate: card.rotation || 0,
+                    x: isPartOfStack ? stackFanPos * 14 : isTop ? 0 : card.offsetX || 0,
+                    y: isPartOfStack ? stackFanPos * -6 - 4 : isTop ? -3 : card.offsetY || 0,
+                    opacity: isTop || isPartOfStack ? 1 : 0.88,
+                    rotate: isPartOfStack ? stackFanPos * 9 : card.rotation || 0,
                   }}
                   transition={{ type: 'spring', stiffness: 350, damping: 22 }}
                   style={{ zIndex: idx + 1 }}
                   className="absolute inset-0 flex items-center justify-center"
                 >
-                  <UnoCard card={card} size="md" />
+                  <UnoCard card={card} size="md" sevenZeroActive={state.settings.sevenZero} />
                 </motion.div>
               );
             })}
+
+            {/* Bold pulsing cumulative STACK: +N badge */}
+            {state.pendingDrawStack > 0 && (
+              <motion.div
+                key={`stack_badge_${state.pendingDrawStack}`}
+                initial={{ scale: 0.6 }}
+                animate={{ scale: [1.15, 1, 1.08, 1] }}
+                transition={{ duration: 0.45 }}
+                className="absolute -top-6 z-30 px-3 py-1 rounded-full bg-gradient-to-r from-rose-600 via-red-600 to-amber-500 border-2 border-white text-white font-display font-bold text-xs sm:text-sm shadow-[0_0_20px_rgba(239,68,68,0.9)] whitespace-nowrap pointer-events-none"
+              >
+                STACK: +{state.pendingDrawStack}
+              </motion.div>
+            )}
           </div>
         </div>
 
@@ -710,6 +798,7 @@ export const Table: React.FC<TableProps> = ({
                       size="md"
                       playable={playable}
                       dimmed={isMyTurn && !playable}
+                      sevenZeroActive={state.settings.sevenZero}
                       tiltEnabled={playable}
                       onClick={() => handleCardClick(card)}
                     />

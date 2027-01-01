@@ -16,7 +16,24 @@ import {
 } from 'lucide-react';
 import { ClientGameState, GameMode, RoomSettings, TableTheme } from '../types';
 
-const AVATARS = ['😎', '🦊', '🐼', '🦁', '🐸', '👾', '🦄', '🐯', '🐙', '🔥'];
+const AVATARS = [
+  '😎',
+  '🤡',
+  '🤪',
+  '🤓',
+  '🥸',
+  '🤠',
+  '🥶',
+  '🤯',
+  '😈',
+  '👻',
+  '🤖',
+  '👽',
+  '💀',
+  '🎃',
+  '🍕',
+  '🌮',
+];
 const AVATAR_COLORS = [
   '#ef4444',
   '#3b82f6',
@@ -56,7 +73,10 @@ export const Lobby: React.FC<LobbyProps> = ({
   error,
 }) => {
   const [name, setName] = useState(() => localStorage.getItem('uno_player_name') || '');
-  const [avatar, setAvatar] = useState(() => localStorage.getItem('uno_player_avatar') || '😎');
+  const [avatar, setAvatar] = useState(() => {
+    const saved = localStorage.getItem('uno_player_avatar');
+    return saved && AVATARS.includes(saved) ? saved : '😎';
+  });
   const [avatarColor, setAvatarColor] = useState(
     () => localStorage.getItem('uno_player_color') || '#ef4444'
   );
@@ -328,8 +348,10 @@ export const Lobby: React.FC<LobbyProps> = ({
                 >
                   <div className="flex items-center gap-3">
                     <div
-                      className="w-10 h-10 rounded-full flex items-center justify-center text-xl border-2 border-white/40 shadow"
-                      style={{ backgroundColor: p.avatarColor }}
+                      className="w-10 h-10 rounded-full flex items-center justify-center text-xl border-2 border-white/50 shadow"
+                      style={{
+                        background: `linear-gradient(135deg, ${p.avatarColor}, #0f172a)`,
+                      }}
                     >
                       {p.avatar}
                     </div>

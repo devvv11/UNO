@@ -9,6 +9,7 @@ interface CardProps {
   playable?: boolean;
   dimmed?: boolean;
   selected?: boolean;
+  sevenZeroActive?: boolean;
   onClick?: () => void;
   className?: string;
   style?: React.CSSProperties;
@@ -73,7 +74,7 @@ function CenterSymbol({
       <div
         className={`relative ${
           isSmall ? 'w-7 h-10' : 'w-12 h-16 sm:w-14 sm:h-20'
-        } rounded-[50%] overflow-hidden border-2 border-white shadow-[0_2px_8px_rgba(0,0,0,0.45)] grid grid-cols-2 grid-rows-2 rotate-[18deg]`}
+        } rounded-[50%] overflow-hidden border-2 border-white shadow-[0_2px_8px_rgba(0,0,0,0.5)] grid grid-cols-2 grid-rows-2 rotate-[18deg]`}
       >
         <div className="bg-[#E62020]" />
         <div className="bg-[#0066CC]" />
@@ -85,12 +86,12 @@ function CenterSymbol({
 
   if (value === 'wild4') {
     return (
-      <div className={`relative flex items-center justify-center ${isSmall ? 'scale-75' : 'scale-105'}`}>
-        <div className="grid grid-cols-2 gap-1 rotate-[10deg]">
-          <div className="w-3.5 h-5 rounded-[3px] bg-[#E62020] border border-white shadow-md" />
-          <div className="w-3.5 h-5 rounded-[3px] bg-[#0066CC] border border-white shadow-md -mt-1.5" />
-          <div className="w-3.5 h-5 rounded-[3px] bg-[#FFD200] border border-white shadow-md -mt-1" />
-          <div className="w-3.5 h-5 rounded-[3px] bg-[#1E9E3E] border border-white shadow-md -mt-2" />
+      <div className={`relative flex items-center justify-center ${isSmall ? 'scale-75' : 'scale-110'}`}>
+        <div className="relative w-11 h-12 flex items-center justify-center">
+          <div className="w-4 h-6 rounded-[3px] bg-[#E62020] border border-white shadow-md -rotate-12 -translate-x-2.5 translate-y-1" />
+          <div className="w-4 h-6 rounded-[3px] bg-[#0066CC] border border-white shadow-md -rotate-3 -translate-x-0.5 -translate-y-1" />
+          <div className="w-4 h-6 rounded-[3px] bg-[#FFD200] border border-white shadow-md rotate-6 translate-x-1.5 translate-y-0.5" />
+          <div className="w-4 h-6 rounded-[3px] bg-[#1E9E3E] border border-white shadow-md rotate-15 translate-x-3 -translate-y-1" />
         </div>
       </div>
     );
@@ -100,10 +101,10 @@ function CenterSymbol({
     return (
       <svg
         viewBox="0 0 24 24"
-        className={`${isSmall ? 'w-6 h-6' : 'w-10 h-10 sm:w-12 sm:h-12'} ${textColor} drop-shadow-[0_2px_1px_rgba(0,0,0,0.18)]`}
+        className={`${isSmall ? 'w-6 h-6' : 'w-10 h-10 sm:w-12 sm:h-12'} ${textColor} drop-shadow-[0_2px_0_rgba(0,0,0,0.28)]`}
         fill="none"
         stroke="currentColor"
-        strokeWidth="3.2"
+        strokeWidth="3.4"
       >
         <circle cx="12" cy="12" r="8" />
         <line x1="6.3" y1="6.3" x2="17.7" y2="17.7" />
@@ -115,7 +116,7 @@ function CenterSymbol({
     return (
       <svg
         viewBox="0 0 24 24"
-        className={`${isSmall ? 'w-6 h-6' : 'w-10 h-10 sm:w-12 sm:h-12'} ${textColor} drop-shadow-[0_2px_1px_rgba(0,0,0,0.18)]`}
+        className={`${isSmall ? 'w-6 h-6' : 'w-10 h-10 sm:w-12 sm:h-12'} ${textColor} drop-shadow-[0_2px_0_rgba(0,0,0,0.28)]`}
         fill="currentColor"
       >
         <path d="M7 7h10l-3-3 1.4-1.4L20.8 8l-5.4 5.4L14 12l3-3H7V7zm10 10H7l3 3-1.4 1.4L3.2 16l5.4-5.4L10 12l-3 3h10v2z" />
@@ -125,12 +126,12 @@ function CenterSymbol({
 
   if (value === 'draw2') {
     return (
-      <div className={`relative flex items-center justify-center ${isSmall ? 'scale-75' : 'scale-105'}`}>
+      <div className={`relative flex items-center justify-center ${isSmall ? 'scale-75' : 'scale-110'}`}>
         <div
           className={`w-5 h-7 rounded-[4px] border-2 border-white shadow-md -rotate-12 -translate-x-1.5 translate-y-1 ${COLOR_GRADIENTS[color]}`}
         />
         <div
-          className={`w-5 h-7 rounded-[4px] border-2 border-white shadow-md rotate-6 translate-x-1.5 -translate-y-1 ${COLOR_GRADIENTS[color]}`}
+          className={`w-5 h-7 rounded-[4px] border-2 border-white shadow-md rotate-8 translate-x-1.5 -translate-y-1 ${COLOR_GRADIENTS[color]}`}
         />
       </div>
     );
@@ -139,9 +140,9 @@ function CenterSymbol({
   const underline = value === '6' || value === '9';
   return (
     <span
-      className={`font-display font-bold leading-none ${textColor} drop-shadow-[0_2px_0_rgba(0,0,0,0.18)] ${
+      className={`font-display font-bold leading-none -rotate-[6deg] ${textColor} drop-shadow-[0_2.5px_0_rgba(0,0,0,0.28)] ${
         isSmall ? 'text-xl' : 'text-4xl sm:text-5xl'
-      } ${underline ? 'underline decoration-[3px] underline-offset-2' : ''}`}
+      } ${underline ? 'underline decoration-[3.5px] underline-offset-2' : ''}`}
     >
       {value}
     </span>
@@ -155,6 +156,7 @@ export const UnoCard: React.FC<CardProps> = ({
   playable = false,
   dimmed = false,
   selected = false,
+  sevenZeroActive = false,
   onClick,
   className = '',
   style,
@@ -162,6 +164,7 @@ export const UnoCard: React.FC<CardProps> = ({
   layoutId,
 }) => {
   const [tilt, setTilt] = useState({ rotateX: 0, rotateY: 0 });
+  const [hovered, setHovered] = useState(false);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!tiltEnabled) return;
@@ -172,6 +175,7 @@ export const UnoCard: React.FC<CardProps> = ({
   };
 
   const handleMouseLeave = () => {
+    setHovered(false);
     if (tiltEnabled) setTilt({ rotateX: 0, rotateY: 0 });
   };
 
@@ -207,15 +211,25 @@ export const UnoCard: React.FC<CardProps> = ({
   const corner = getCornerLabel(card.value);
   const bgClass = COLOR_GRADIENTS[card.color];
   const isWild = card.color === 'wild';
+  const isSwapCard = sevenZeroActive && card.value === '7';
+  const isSwitchCard = sevenZeroActive && card.value === '0';
+  const isCompact = size === 'xs' || size === 'sm';
 
-  // Smart Assist pop-out elevation
   const restY = selected ? -22 : playable ? -16 : dimmed ? 6 : 0;
 
   return (
     <motion.div
       layout={Boolean(layoutId)}
       layoutId={layoutId}
+      title={
+        isSwapCard
+          ? 'Swap hands with a player'
+          : isSwitchCard
+          ? 'Rotate all hands'
+          : undefined
+      }
       onClick={onClick}
+      onMouseEnter={() => setHovered(true)}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       animate={{
@@ -238,7 +252,7 @@ export const UnoCard: React.FC<CardProps> = ({
 
       {/* Top-left corner */}
       <span
-        className={`absolute top-1 left-1.5 font-display font-bold text-white leading-none drop-shadow-[0_1.5px_1px_rgba(0,0,0,0.65)] ${
+        className={`absolute top-1 left-1.5 font-display font-bold text-white leading-none drop-shadow-[0_1.5px_1px_rgba(0,0,0,0.75)] ${
           size === 'xs' ? 'text-[9px]' : size === 'sm' ? 'text-xs' : 'text-sm sm:text-base'
         }`}
       >
@@ -264,14 +278,38 @@ export const UnoCard: React.FC<CardProps> = ({
         )}
       </div>
 
+      {/* 7-0 Rule Clear Badges (SWAP on 7, SWITCH on 0) */}
+      {!isCompact && isSwapCard && (
+        <div className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded-full bg-sky-600/95 border border-white/80 text-[8px] sm:text-[9px] font-display font-bold text-white shadow-[0_0_10px_rgba(56,189,248,0.8)] flex items-center gap-0.5 pointer-events-none">
+          <span>⇄</span>
+          <span>SWAP</span>
+        </div>
+      )}
+      {!isCompact && isSwitchCard && (
+        <div className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded-full bg-violet-600/95 border border-white/80 text-[8px] sm:text-[9px] font-display font-bold text-white shadow-[0_0_10px_rgba(167,139,250,0.8)] flex items-center gap-0.5 pointer-events-none">
+          <span>↻</span>
+          <span>SWITCH</span>
+        </div>
+      )}
+
       {/* Bottom-right corner (rotated 180 deg) */}
       <span
-        className={`absolute bottom-1 right-1.5 font-display font-bold text-white leading-none rotate-180 drop-shadow-[0_1.5px_1px_rgba(0,0,0,0.65)] ${
+        className={`absolute bottom-1 right-1.5 font-display font-bold text-white leading-none rotate-180 drop-shadow-[0_1.5px_1px_rgba(0,0,0,0.75)] ${
           size === 'xs' ? 'text-[9px]' : size === 'sm' ? 'text-xs' : 'text-sm sm:text-base'
         }`}
       >
         {corner}
       </span>
+
+      {/* Traveling glossy shimmer on hover */}
+      {hovered && playable && (
+        <motion.div
+          initial={{ x: '-120%' }}
+          animate={{ x: '160%' }}
+          transition={{ duration: 0.55, ease: 'easeOut' }}
+          className="absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-white/40 to-transparent skew-x-[-20deg] pointer-events-none"
+        />
+      )}
 
       {/* Diagonal glossy sheen & inner highlight rim */}
       <div className="absolute inset-0 card-gloss pointer-events-none" />

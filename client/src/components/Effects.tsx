@@ -12,6 +12,10 @@ export interface ActiveBanner {
 interface EffectsProps {
   banner: ActiveBanner | null;
   shockwaveKey: number;
+  reverseSweepKey?: number;
+  vortexKey?: number;
+  swapTrailKey?: number;
+  penaltyBurst?: { key: number; amount: number } | null;
   confettiActive: boolean;
 }
 
@@ -28,16 +32,16 @@ export const ConfettiCanvas: React.FC<{ active: boolean }> = ({ active }) => {
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
 
-    const colors = ['#ef4444', '#3b82f6', '#22c55e', '#facc15', '#a855f7', '#ffffff'];
-    const particles = Array.from({ length: 140 }, () => ({
+    const colors = ['#E62020', '#0066CC', '#1E9E3E', '#FFD200', '#a855f7', '#ffffff'];
+    const particles = Array.from({ length: 150 }, () => ({
       x: Math.random() * canvas.width,
       y: -20 - Math.random() * 200,
-      vx: (Math.random() - 0.5) * 6,
+      vx: (Math.random() - 0.5) * 6.5,
       vy: 3 + Math.random() * 5,
       size: 6 + Math.random() * 7,
       color: colors[Math.floor(Math.random() * colors.length)],
       rot: Math.random() * Math.PI * 2,
-      vRot: (Math.random() - 0.5) * 0.2,
+      vRot: (Math.random() - 0.5) * 0.22,
     }));
 
     let raf = 0;
@@ -70,7 +74,15 @@ export const ConfettiCanvas: React.FC<{ active: boolean }> = ({ active }) => {
   return <canvas ref={canvasRef} className="fixed inset-0 z-40 pointer-events-none" />;
 };
 
-export const EffectsOverlay: React.FC<EffectsProps> = ({ banner, shockwaveKey, confettiActive }) => {
+export const EffectsOverlay: React.FC<EffectsProps> = ({
+  banner,
+  shockwaveKey,
+  reverseSweepKey = 0,
+  vortexKey = 0,
+  swapTrailKey = 0,
+  penaltyBurst = null,
+  confettiActive,
+}) => {
   return (
     <>
       <ConfettiCanvas active={confettiActive} />
@@ -80,12 +92,98 @@ export const EffectsOverlay: React.FC<EffectsProps> = ({ banner, shockwaveKey, c
         {shockwaveKey > 0 && (
           <motion.div
             key={`shock_${shockwaveKey}`}
-            initial={{ scale: 0.2, opacity: 0.85 }}
-            animate={{ scale: 2.6, opacity: 0 }}
+            initial={{ scale: 0.2, opacity: 0.9 }}
+            animate={{ scale: 2.8, opacity: 0 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.65, ease: 'easeOut' }}
-            className="fixed inset-0 m-auto w-48 h-48 rounded-full border-4 border-amber-300/80 shadow-[0_0_40px_rgba(251,191,36,0.6)] pointer-events-none z-30"
+            className="fixed inset-0 m-auto w-48 h-48 rounded-full border-4 border-amber-300/85 shadow-[0_0_45px_rgba(251,191,36,0.7)] pointer-events-none z-30"
           />
+        )}
+      </AnimatePresence>
+
+      {/* Reverse neon double-arrow ring sweep */}
+      <AnimatePresence>
+        {reverseSweepKey > 0 && (
+          <motion.div
+            key={`rev_${reverseSweepKey}`}
+            initial={{ scale: 0.5, rotate: 0, opacity: 0.95 }}
+            animate={{ scale: 1.9, rotate: 360, opacity: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.75, ease: 'easeOut' }}
+            className="fixed inset-0 m-auto w-72 h-72 rounded-full border-[5px] border-dashed border-purple-400 shadow-[0_0_50px_rgba(168,85,247,0.75)] pointer-events-none z-30 flex items-center justify-center"
+          >
+            <span className="font-display text-5xl text-purple-200 drop-shadow-lg">⇄</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* 0 Switch circular vortex sweep */}
+      <AnimatePresence>
+        {vortexKey > 0 && (
+          <motion.div
+            key={`vor_${vortexKey}`}
+            initial={{ scale: 0.35, rotate: -180, opacity: 0.9 }}
+            animate={{ scale: 2.2, rotate: 180, opacity: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.85, ease: 'easeOut' }}
+            className="fixed inset-0 m-auto w-64 h-64 rounded-full border-4 border-violet-300 shadow-[0_0_55px_rgba(139,92,246,0.85)] pointer-events-none z-30 flex items-center justify-center"
+          >
+            <span className="font-display text-5xl text-violet-200">↻</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* 7 Swap crossing glowing trails */}
+      <AnimatePresence>
+        {swapTrailKey > 0 && (
+          <motion.div
+            key={`swap_${swapTrailKey}`}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: [0, 1, 0] }}
+            transition={{ duration: 0.8 }}
+            className="fixed inset-0 flex items-center justify-center pointer-events-none z-30"
+          >
+            <motion.div
+              initial={{ x: -160, y: -60, scale: 0.6 }}
+              animate={{ x: 160, y: 60, scale: 1.2 }}
+              transition={{ duration: 0.65, ease: 'easeInOut' }}
+              className="w-16 h-24 rounded-xl bg-sky-400/50 border-2 border-white shadow-[0_0_30px_rgba(56,189,248,0.9)]"
+            />
+            <motion.div
+              initial={{ x: 160, y: 60, scale: 0.6 }}
+              animate={{ x: -160, y: -60, scale: 1.2 }}
+              transition={{ duration: 0.65, ease: 'easeInOut' }}
+              className="w-16 h-24 rounded-xl bg-cyan-300/50 border-2 border-white shadow-[0_0_30px_rgba(34,211,238,0.9)]"
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Staggered card projectiles + popping +N counter on penalty */}
+      <AnimatePresence>
+        {penaltyBurst && (
+          <motion.div
+            key={`pen_${penaltyBurst.key}`}
+            initial={{ opacity: 1 }}
+            animate={{ opacity: 0 }}
+            transition={{ duration: 0.9, delay: 0.25 }}
+            className="fixed inset-0 flex items-center justify-center pointer-events-none z-30"
+          >
+            {Array.from({ length: Math.min(6, penaltyBurst.amount) }).map((_, i) => (
+              <motion.div
+                key={i}
+                initial={{ x: 0, y: 0, scale: 0.7, rotate: 0 }}
+                animate={{
+                  x: (i - 2) * 32,
+                  y: -140 - (i % 2) * 28,
+                  scale: 0.9,
+                  rotate: (i - 2) * 15,
+                }}
+                transition={{ duration: 0.45, delay: i * 0.06, ease: 'easeOut' }}
+                className="absolute w-10 h-14 rounded-lg bg-slate-900 border-2 border-white shadow-xl"
+              />
+            ))}
+          </motion.div>
         )}
       </AnimatePresence>
 
@@ -96,7 +194,7 @@ export const EffectsOverlay: React.FC<EffectsProps> = ({ banner, shockwaveKey, c
             key={banner.id}
             initial={{ scale: 0.4, opacity: 0, y: 20 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
-            exit={{ scale: 1.25, opacity: 0, y: -20 }}
+            exit={{ scale: 1.2, opacity: 0, y: -20 }}
             transition={{ type: 'spring', stiffness: 420, damping: 22 }}
             className="fixed inset-0 flex items-center justify-center pointer-events-none z-40 px-4"
           >

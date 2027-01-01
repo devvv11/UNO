@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   CardColor,
   ChatMessage,
@@ -15,6 +15,7 @@ import { Lobby } from './components/Lobby';
 import { Table } from './components/Table';
 import { ActiveBanner, EffectsOverlay } from './components/Effects';
 import { PostGame } from './components/PostGame';
+import { LoadingScreen } from './components/LoadingScreen';
 
 function parseInviteCode(): string {
   const match = window.location.pathname.match(/^\/join\/([A-Za-z0-9]{4,8})/i);
@@ -36,7 +37,16 @@ export const App: React.FC = () => {
   const [shockwaveKey, setShockwaveKey] = useState(0);
   const [shakeKey, setShakeKey] = useState(0);
   const [shuffleKey, setShuffleKey] = useState(0);
+  const [reverseSweepKey, setReverseSweepKey] = useState(0);
+  const [vortexKey, setVortexKey] = useState(0);
+  const [swapTrailKey, setSwapTrailKey] = useState(0);
+  const [penaltyBurst, setPenaltyBurst] = useState<{ key: number; amount: number } | null>(null);
+  const [lastActionPlayerId, setLastActionPlayerId] = useState<string | null>(null);
+  const [skippedPlayerId, setSkippedPlayerId] = useState<string | null>(null);
+  const [unoBurstPlayerId, setUnoBurstPlayerId] = useState<string | null>(null);
   const [confettiActive, setConfettiActive] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadProgress, setLoadProgress] = useState(15);
 
   const initialCode = useRef(parseInviteCode());
   const bannerTimer = useRef<number | null>(null);
@@ -61,6 +71,21 @@ export const App: React.FC = () => {
     soundEngine.setMuted(next);
     setMuted(next);
   };
+
+  // Smooth initial loading sequence synced with socket connection
+  useEffect(() => {
+    const p1 = window.setTimeout(() => setLoadProgress(55), 250);
+    const p2 = window.setTimeout(() => setLoadProgress(88), 650);
+    const p3 = window.setTimeout(() => {
+      setLoadProgress(100);
+      window.setTimeout(() => setLoading(false), 320);
+    }, 1150);
+    return () => {
+      window.clearTimeout(p1);
+      window.clearTimeout(p2);
+      window.clearTimeout(p3);
+    };
+  }, []);
 
   useEffect(() => {
     const tryReconnect = () => {
@@ -114,6 +139,8 @@ export const App: React.FC = () => {
           break;
         case 'card_played':
           soundEngine.playCardSnap();
+          setLastActionPlayerId(evt.playerId);
+          window.setTimeout(() => setLastActionPlayerId(null), 500);
           if (evt.card.value === 'draw2' || evt.card.value === 'wild4') {
             soundEngine.playStackChime(evt.card.value === 'wild4' ? 4 : 2);
             setShockwaveKey((k) => k + 1);
@@ -133,6 +160,8 @@ export const App: React.FC = () => {
           break;
         case 'skip':
           soundEngine.playSkipBuzzer();
+          setSkippedPlayerId(evt.targetPlayerId);
+          window.setTimeout(() => setSkippedPlayerId(null), 1300);
           showBanner({
             kind: 'skip',
             title: 'SKIPPED!',
@@ -142,6 +171,7 @@ export const App: React.FC = () => {
           break;
         case 'reverse':
           soundEngine.playReverseSwoosh();
+          setReverseSweepKey((k) => k + 1);
           showBanner({
             kind: 'reverse',
             title: evt.actedAsSkip ? 'REVERSE (SKIP)!' : 'REVERSE!',
@@ -153,6 +183,7 @@ export const App: React.FC = () => {
           soundEngine.playStackChime(evt.amount);
           setShockwaveKey((k) => k + 1);
           setShakeKey((k) => k + 1);
+          setPenaltyBurst({ key: Date.now(), amount: evt.amount });
           showBanner({
             kind: 'penalty',
             title: `+${evt.amount} CARDS!`,
@@ -163,6 +194,8 @@ export const App: React.FC = () => {
         case 'uno_called':
           soundEngine.playUnoCall();
           setShockwaveKey((k) => k + 1);
+          setUnoBurstPlayerId(evt.playerId);
+          window.setTimeout(() => setUnoBurstPlayerId(null), 1500);
           showBanner({
             kind: 'uno',
             title: 'UNO!',
@@ -173,6 +206,8 @@ export const App: React.FC = () => {
         case 'uno_caught':
           soundEngine.playCatchPenalty();
           setShakeKey((k) => k + 1);
+          setUnoBurstPlayerId(evt.targetPlayerId);
+          window.setTimeout(() => setUnoBurstPlayerId(null), 1500);
           showBanner({
             kind: 'catch',
             title: 'CAUGHT! +2',
@@ -212,6 +247,7 @@ export const App: React.FC = () => {
         case 'swap_hands':
           soundEngine.playSwapWhoosh();
           setShockwaveKey((k) => k + 1);
+          setSwapTrailKey((k) => k + 1);
           showBanner({
             kind: 'swap',
             title: 'HANDS SWAPPED!',
@@ -222,6 +258,7 @@ export const App: React.FC = () => {
         case 'rotate_hands':
           soundEngine.playSwapWhoosh();
           setShockwaveKey((k) => k + 1);
+          setVortexKey((k) => k + 1);
           showBanner({
             kind: 'rotate',
             title: '0 PLAYED — HANDS ROTATED!',
@@ -313,8 +350,17 @@ export const App: React.FC = () => {
       <EffectsOverlay
         banner={banner}
         shockwaveKey={shockwaveKey}
+        reverseSweepKey={reverseSweepKey}
+        vortexKey={vortexKey}
+        swapTrailKey={swapTrailKey}
+        penaltyBurst={penaltyBurst}
         confettiActive={confettiActive}
       />
+
+      {/* Animated UNO Loading Screen */}
+      <AnimatePresence>
+        {loading && <LoadingScreen progress={loadProgress} />}
+      </AnimatePresence>
 
       {/* Main View */}
       <div className="relative z-10 h-full w-full">
@@ -348,6 +394,9 @@ export const App: React.FC = () => {
             reactions={reactions}
             chatMessages={chatMessages}
             shuffleKey={shuffleKey}
+            lastActionPlayerId={lastActionPlayerId}
+            skippedPlayerId={skippedPlayerId}
+            unoBurstPlayerId={unoBurstPlayerId}
             onPlayCard={(cardId, chosenColor?: CardColor, discardAll?: boolean) =>
               socket.emit('game:playCard', { cardId, chosenColor, discardAll })
             }
