@@ -257,7 +257,9 @@ export class GameRoom {
         this.matchExpiresAt = null;
         this.countdownTimerHandle = setTimeout(() => {
             this.countdownTimerHandle = null;
+            this.countdownEndsAt = null;
             this.callbacks.onEffect(this, { type: 'deal', playerCount: this.players.length });
+            this.callbacks.onStateChange(this);
         }, COUNTDOWN_MS);
         this.dealCompleteTimerHandle = setTimeout(() => {
             this.dealCompleteTimerHandle = null;

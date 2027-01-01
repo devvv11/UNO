@@ -23,7 +23,7 @@ const SOLID_COLORS: Record<AnyCardColor, string> = {
   blue: 'bg-[#0065B8]',
   green: 'bg-[#239B38]',
   yellow: 'bg-[#FCD116]',
-  wild: 'bg-[#141414]',
+  wild: 'bg-[#000000]',
 };
 
 const OVAL_FILL_COLORS: Record<CardColor, string> = {
@@ -67,9 +67,9 @@ function CornerEmblem({
       <div
         className={`${dim} rounded-[50%] overflow-hidden border-[1.5px] border-white rotate-[22deg] grid grid-cols-2 grid-rows-2 shadow-[0_1px_0_#000]`}
       >
-        <div className="bg-[#FCD116]" />
-        <div className="bg-[#0065B8]" />
         <div className="bg-[#E52222]" />
+        <div className="bg-[#0065B8]" />
+        <div className="bg-[#FCD116]" />
         <div className="bg-[#239B38]" />
       </div>
     );
@@ -312,17 +312,29 @@ const UnoCardComponent: React.FC<CardProps> = ({
         <CornerEmblem value={card.value} size={size} />
       </div>
 
-      {/* Classic Angled White Oval: solid white (or chosenColor) on Wild/+4, clean white outline on Number/Action */}
+      {/* Classic Angled White Oval: 4-quadrant on unchosen Wild, solid white on +4, or chosenColor on Discard Pile */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
         {isWild ? (
           <motion.div
             animate={chosenColor ? { scale: [1, 1.06, 1] } : undefined}
             transition={{ duration: 0.45 }}
-            className={`w-[82%] h-[72%] rounded-[50%] rotate-[24deg] flex items-center justify-center transition-colors duration-300 ${
-              chosenColor ? `${OVAL_FILL_COLORS[chosenColor]} border-[3px] border-white` : 'bg-white'
+            className={`w-[82%] h-[72%] rounded-[50%] rotate-[24deg] flex items-center justify-center overflow-hidden transition-colors duration-300 ${
+              chosenColor
+                ? `${OVAL_FILL_COLORS[chosenColor]} border-[3px] border-white`
+                : card.value === 'wild'
+                ? 'border-[3px] border-white relative'
+                : 'bg-white'
             }`}
           >
-            <div className="-rotate-[24deg] flex items-center justify-center">
+            {card.value === 'wild' && !chosenColor && (
+              <div className="absolute inset-0 grid grid-cols-2 grid-rows-2">
+                <div className="bg-[#E52222]" />
+                <div className="bg-[#0065B8]" />
+                <div className="bg-[#FCD116]" />
+                <div className="bg-[#239B38]" />
+              </div>
+            )}
+            <div className="-rotate-[24deg] relative z-10 flex items-center justify-center">
               <CenterSymbol value={card.value} color={card.color} size={size} />
             </div>
           </motion.div>

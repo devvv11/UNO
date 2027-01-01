@@ -81,16 +81,19 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ progress }) => {
         })}
       </div>
 
-      {/* Glowing UNO! logo image */}
+      {/* Glowing UNO! transparent PNG logo */}
       <motion.div
         animate={{ scale: [1, 1.06, 1] }}
         transition={{ repeat: Infinity, duration: 1.6, ease: 'easeInOut' }}
-        className="mb-6 rounded-2xl overflow-hidden shadow-[0_0_40px_rgba(251,191,36,0.55)] border-2 border-white/80"
+        className="mb-6"
       >
         <img
-          src="/uno%20logo.jpg"
+          src="/uno-logo.png"
           alt="UNO"
-          className="w-36 sm:w-44 h-auto object-contain block"
+          onError={(e) => {
+            e.currentTarget.style.display = 'none';
+          }}
+          className="w-40 sm:w-48 h-auto object-contain drop-shadow-[0_10px_28px_rgba(0,0,0,0.65)] block"
         />
       </motion.div>
 

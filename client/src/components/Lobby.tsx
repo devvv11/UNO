@@ -125,13 +125,14 @@ export const Lobby: React.FC<LobbyProps> = ({
         >
           {/* Logo */}
           <div className="text-center mb-6">
-            <div className="inline-block rounded-2xl overflow-hidden border-2 border-white/80 shadow-xl mb-3">
-              <img
-                src="/uno%20logo.jpg"
-                alt="UNO"
-                className="w-28 sm:w-36 h-auto object-contain block"
-              />
-            </div>
+            <img
+              src="/uno-logo.png"
+              alt="UNO"
+              onError={(e) => {
+                e.currentTarget.style.display = 'none';
+              }}
+              className="w-32 sm:w-40 h-auto object-contain mx-auto drop-shadow-[0_8px_20px_rgba(0,0,0,0.55)] mb-2"
+            />
             <h1 className="font-display text-xl font-bold text-white">Arcade Tabletop</h1>
             <p className="text-xs text-white/60 mt-1">
               Play live with friends • No paywalls • All modes unlocked

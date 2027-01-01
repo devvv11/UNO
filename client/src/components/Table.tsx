@@ -287,13 +287,15 @@ const LocalTurnPill: React.FC<{
   );
 });
 
-/* Isolated 5-second start countdown overlay with sound ticks */
-const StartCountdownOverlay: React.FC<{ countdownEndsAt: number }> = React.memo(
-  ({ countdownEndsAt }) => {
+/* Isolated 5-second start countdown overlay with guaranteed auto-unmount */
+const StartCountdownOverlay: React.FC<{ countdownEndsAt: number; onDone: () => void }> = React.memo(
+  ({ countdownEndsAt, onDone }) => {
     const [sec, setSec] = useState(() =>
       Math.max(0, Math.ceil((countdownEndsAt - Date.now()) / 1000))
     );
     const lastTickRef = useRef<number | null>(null);
+    const onDoneRef = useRef(onDone);
+    onDoneRef.current = onDone;
 
     useEffect(() => {
       const tick = () => {
@@ -305,19 +307,32 @@ const StartCountdownOverlay: React.FC<{ countdownEndsAt: number }> = React.memo(
         }
       };
       tick();
-      const id = setInterval(tick, 100);
-      return () => clearInterval(id);
+      const intervalId = setInterval(tick, 120);
+      const msUntilEnd = Math.max(0, countdownEndsAt - Date.now());
+      const hideTimer = setTimeout(() => {
+        onDoneRef.current();
+      }, msUntilEnd + 550);
+
+      return () => {
+        clearInterval(intervalId);
+        clearTimeout(hideTimer);
+      };
     }, [countdownEndsAt]);
 
     return (
-      <div className="fixed inset-0 z-40 pointer-events-none flex items-center justify-center px-4">
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0, scale: 1.08 }}
+        transition={{ duration: 0.25 }}
+        className="fixed inset-0 z-40 pointer-events-none flex items-center justify-center px-4"
+      >
         <motion.div
           key={sec}
-          initial={{ scale: 0.65, opacity: 0 }}
+          initial={{ scale: 0.7, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          exit={{ scale: 1.15, opacity: 0 }}
           transition={{ type: 'spring', stiffness: 420, damping: 22 }}
-          className="px-8 py-5 rounded-3xl bg-slate-950/85 border-2 border-amber-300 shadow-[0_0_50px_rgba(251,191,36,0.65)] text-center"
+          className="px-8 py-5 rounded-3xl bg-slate-950/90 border-2 border-amber-300 shadow-[0_0_50px_rgba(251,191,36,0.65)] text-center"
         >
           <div className="text-xs sm:text-sm font-bold uppercase tracking-widest text-amber-300 mb-1">
             {sec > 0 ? 'Game Starting In' : 'Dealing Cards!'}
@@ -326,7 +341,7 @@ const StartCountdownOverlay: React.FC<{ countdownEndsAt: number }> = React.memo(
             {sec > 0 ? sec : 'DEAL!'}
           </div>
         </motion.div>
-      </div>
+      </motion.div>
     );
   }
 );
@@ -555,28 +570,40 @@ export const Table: React.FC<TableProps> = ({
   const [lastSeenChatCount, setLastSeenChatCount] = useState(0);
   const [copied, setCopied] = useState(false);
   const [nowTs, setNowTs] = useState(() => Date.now());
+  const [showCountdown, setShowCountdown] = useState(false);
+  const [countdownTarget, setCountdownTarget] = useState<number | null>(null);
+  const dealStartTsRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (state.countdownEndsAt && state.countdownEndsAt > Date.now()) {
+      setCountdownTarget(state.countdownEndsAt);
+      setShowCountdown(true);
+      dealStartTsRef.current = state.countdownEndsAt;
+    }
+  }, [state.countdownEndsAt]);
 
   useEffect(() => {
     if (!state.countdownEndsAt && !state.dealingEndsAt) return;
     const tick = () => setNowTs(Date.now());
     tick();
-    const id = setInterval(tick, 60);
+    const id = setInterval(tick, 75);
     return () => clearInterval(id);
   }, [state.countdownEndsAt, state.dealingEndsAt]);
 
   const isCountingDown = Boolean(state.countdownEndsAt && nowTs < state.countdownEndsAt);
+  const dealOrigin = dealStartTsRef.current || state.countdownEndsAt;
   const isDealing = Boolean(
-    state.countdownEndsAt &&
+    dealOrigin &&
       state.dealingEndsAt &&
-      nowTs >= state.countdownEndsAt &&
+      nowTs >= dealOrigin &&
       nowTs < state.dealingEndsAt
   );
   const stepMs = state.players.length > 5 ? 100 : 155;
   const totalDealtCards =
     isCountingDown
       ? 0
-      : isDealing && state.countdownEndsAt
-      ? Math.floor((nowTs - state.countdownEndsAt) / stepMs) + 1
+      : isDealing && dealOrigin
+      ? Math.floor((nowTs - dealOrigin) / stepMs) + 1
       : state.players.length * 7;
 
   const dealtCountForSeat = (seatIdx: number): number => {
@@ -720,9 +747,12 @@ export const Table: React.FC<TableProps> = ({
       <header className="relative z-20 flex items-center justify-between px-2.5 sm:px-5 py-2 bg-slate-950/75 md:bg-slate-950/40 md:backdrop-blur-md border-b border-white/10">
         <div className="flex items-center gap-1.5 sm:gap-2">
           <img
-            src="/uno%20logo.jpg"
+            src="/uno-logo.png"
             alt="UNO"
-            className="h-7 sm:h-8 w-auto rounded-lg object-contain border border-white/30 shadow-sm shrink-0"
+            onError={(e) => {
+              e.currentTarget.style.display = 'none';
+            }}
+            className="h-7 sm:h-8 w-auto object-contain shrink-0 drop-shadow"
           />
           <span className="px-2 py-1 rounded-lg bg-amber-400 text-slate-950 font-display font-bold text-xs sm:text-sm tracking-wider shadow">
             {state.roomCode}
@@ -1139,17 +1169,17 @@ export const Table: React.FC<TableProps> = ({
         />
 
         {/* Auto-Sorted Hand (Blue -> Red -> Green -> Yellow -> Wild) */}
-        <div className="relative z-10 w-full flex items-end justify-start sm:justify-center overflow-x-auto no-scrollbar pt-6 pb-2 px-4 sm:px-6 min-h-[132px] sm:min-h-[168px]">
+        <div className="relative z-10 w-full flex items-end justify-start sm:justify-center overflow-x-auto no-scrollbar pt-8 pb-3 px-4 sm:px-6 min-h-[144px] sm:min-h-[180px]">
           <div className="flex items-end mx-auto">
             <AnimatePresence mode="popLayout">
               {visibleHand.map((card, idx) => {
                 const playable = !isCountingDown && !isDealing && isPlayableClient(card, state);
                 const mid = (visibleHand.length - 1) / 2;
                 const offset = idx - mid;
-                const angle = Math.max(-16, Math.min(16, offset * 2));
-                const lift = Math.abs(offset) * 1.4;
+                const angle = Math.max(-14, Math.min(14, offset * 1.8));
+                const lift = Math.abs(offset) * 1.2;
                 const overlap =
-                  visibleHand.length > 10 ? '-ml-7 sm:-ml-10' : '-ml-5 sm:-ml-7';
+                  visibleHand.length > 10 ? '-ml-6 sm:-ml-8' : '-ml-4 sm:-ml-6';
 
                 return (
                   <motion.div
@@ -1163,9 +1193,10 @@ export const Table: React.FC<TableProps> = ({
                       opacity: 1,
                       rotate: angle,
                     }}
+                    whileHover={{ zIndex: 50 }}
                     exit={{ y: -110, scale: 0.7, opacity: 0 }}
-                    transition={{ type: 'spring', stiffness: 280, damping: 22 }}
-                    className={`${idx === 0 ? '' : overlap} shrink-0`}
+                    transition={{ type: 'spring', stiffness: 300, damping: 23 }}
+                    className={`${idx === 0 ? '' : overlap} shrink-0 hover:z-50`}
                     style={{ zIndex: idx + 1 }}
                   >
                     <UnoCard
@@ -1187,8 +1218,11 @@ export const Table: React.FC<TableProps> = ({
 
       {/* 5-Second Pre-Deal Countdown Overlay */}
       <AnimatePresence>
-        {isCountingDown && state.countdownEndsAt && (
-          <StartCountdownOverlay countdownEndsAt={state.countdownEndsAt} />
+        {showCountdown && countdownTarget && (
+          <StartCountdownOverlay
+            countdownEndsAt={countdownTarget}
+            onDone={() => setShowCountdown(false)}
+          />
         )}
       </AnimatePresence>
 
