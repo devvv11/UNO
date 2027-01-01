@@ -118,6 +118,7 @@ interface TableProps {
   lastActionPlayerId?: string | null;
   skippedPlayerId?: string | null;
   unoBurstPlayerId?: string | null;
+  winningThrowActive?: boolean;
   onPlayCard: (cardId: string, chosenColor?: CardColor, discardAll?: boolean) => void;
   onDrawCard: () => void;
   onPlayDrawnCard: (play: boolean, chosenColor?: CardColor) => void;
@@ -291,11 +292,11 @@ const LocalTurnPill: React.FC<{
   );
 });
 
-/* Isolated 5-second start countdown overlay with guaranteed auto-unmount */
+/* Isolated 3-second start countdown overlay with guaranteed auto-unmount */
 const StartCountdownOverlay: React.FC<{ countdownEndsAt: number; onDone: () => void }> = React.memo(
   ({ countdownEndsAt, onDone }) => {
     const [sec, setSec] = useState(() =>
-      Math.max(0, Math.ceil((countdownEndsAt - Date.now()) / 1000))
+      Math.max(1, Math.ceil((countdownEndsAt - Date.now()) / 1000))
     );
     const lastTickRef = useRef<number | null>(null);
     const onDoneRef = useRef(onDone);
@@ -305,17 +306,17 @@ const StartCountdownOverlay: React.FC<{ countdownEndsAt: number; onDone: () => v
       const tick = () => {
         const rem = Math.max(0, Math.ceil((countdownEndsAt - Date.now()) / 1000));
         setSec(rem);
-        if (rem >= 1 && rem <= 5 && lastTickRef.current !== rem) {
+        if (rem >= 1 && rem <= 3 && lastTickRef.current !== rem) {
           lastTickRef.current = rem;
-          soundEngine.playTimerTick(rem <= 2);
+          soundEngine.playTimerTick(rem === 1);
         }
       };
       tick();
-      const intervalId = setInterval(tick, 120);
+      const intervalId = setInterval(tick, 100);
       const msUntilEnd = Math.max(0, countdownEndsAt - Date.now());
       const hideTimer = setTimeout(() => {
         onDoneRef.current();
-      }, msUntilEnd + 550);
+      }, msUntilEnd + 200);
 
       return () => {
         clearInterval(intervalId);
@@ -328,7 +329,7 @@ const StartCountdownOverlay: React.FC<{ countdownEndsAt: number; onDone: () => v
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0, scale: 1.08 }}
-        transition={{ duration: 0.25 }}
+        transition={{ duration: 0.2 }}
         className="fixed inset-0 z-40 pointer-events-none flex items-center justify-center px-4"
       >
         <motion.div
@@ -339,10 +340,10 @@ const StartCountdownOverlay: React.FC<{ countdownEndsAt: number; onDone: () => v
           className="px-8 py-5 rounded-3xl bg-slate-950/90 border-2 border-amber-300 shadow-[0_0_50px_rgba(251,191,36,0.65)] text-center"
         >
           <div className="text-xs sm:text-sm font-bold uppercase tracking-widest text-amber-300 mb-1">
-            {sec > 0 ? 'Game Starting In' : 'Dealing Cards!'}
+            Game Starting In
           </div>
           <div className="font-display text-5xl sm:text-6xl font-extrabold text-white drop-shadow-[0_3px_0_#000]">
-            {sec > 0 ? sec : 'DEAL!'}
+            {Math.max(1, sec)}
           </div>
         </motion.div>
       </motion.div>
@@ -552,6 +553,7 @@ export const Table: React.FC<TableProps> = ({
   lastActionPlayerId = null,
   skippedPlayerId = null,
   unoBurstPlayerId = null,
+  winningThrowActive = false,
   onPlayCard,
   onDrawCard,
   onPlayDrawnCard,
@@ -576,43 +578,56 @@ export const Table: React.FC<TableProps> = ({
   const [nowTs, setNowTs] = useState(() => Date.now());
   const [showCountdown, setShowCountdown] = useState(false);
   const [countdownTarget, setCountdownTarget] = useState<number | null>(null);
-  const dealStartTsRef = useRef<number | null>(null);
+  const shuffleSoundPlayedRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (state.countdownEndsAt && state.countdownEndsAt > Date.now()) {
       setCountdownTarget(state.countdownEndsAt);
       setShowCountdown(true);
-      dealStartTsRef.current = state.countdownEndsAt;
+      setNowTs(Date.now());
     }
   }, [state.countdownEndsAt]);
 
   useEffect(() => {
-    if (!state.countdownEndsAt && !state.dealingEndsAt) return;
+    if (!state.countdownEndsAt && !state.shuffleEndsAt && !state.dealingEndsAt) return;
     const tick = () => setNowTs(Date.now());
     tick();
-    const id = setInterval(tick, 75);
+    const id = setInterval(tick, 65);
     return () => clearInterval(id);
-  }, [state.countdownEndsAt, state.dealingEndsAt]);
+  }, [state.countdownEndsAt, state.shuffleEndsAt, state.dealingEndsAt]);
 
   const isCountingDown = Boolean(state.countdownEndsAt && nowTs < state.countdownEndsAt);
-  const dealOrigin = dealStartTsRef.current || state.countdownEndsAt;
+  const isShuffling = Boolean(
+    state.countdownEndsAt &&
+      state.shuffleEndsAt &&
+      nowTs >= state.countdownEndsAt &&
+      nowTs < state.shuffleEndsAt
+  );
   const isDealing = Boolean(
-    dealOrigin &&
+    state.shuffleEndsAt &&
       state.dealingEndsAt &&
-      nowTs >= dealOrigin &&
+      nowTs >= state.shuffleEndsAt &&
       nowTs < state.dealingEndsAt
   );
-  const stepMs = state.players.length > 5 ? 100 : 155;
+
+  useEffect(() => {
+    if (isShuffling && state.shuffleEndsAt && shuffleSoundPlayedRef.current !== state.shuffleEndsAt) {
+      shuffleSoundPlayedRef.current = state.shuffleEndsAt;
+      soundEngine.playShuffle();
+    }
+  }, [isShuffling, state.shuffleEndsAt]);
+
+  const stepMs = state.players.length > 5 ? 100 : 140;
   const totalDealtCards =
-    isCountingDown
+    isCountingDown || isShuffling
       ? 0
-      : isDealing && dealOrigin
-      ? Math.floor((nowTs - dealOrigin) / stepMs) + 1
+      : isDealing && state.shuffleEndsAt
+      ? Math.floor((nowTs - state.shuffleEndsAt) / stepMs) + 1
       : state.players.length * 7;
 
   const dealtCountForSeat = (seatIdx: number): number => {
-    if (!isCountingDown && !isDealing) return -1;
-    if (isCountingDown) return 0;
+    if (!isCountingDown && !isShuffling && !isDealing) return -1;
+    if (isCountingDown || isShuffling) return 0;
     const n = state.players.length;
     if (n === 0) return 0;
     const rounds = Math.floor(totalDealtCards / n);
@@ -627,7 +642,7 @@ export const Table: React.FC<TableProps> = ({
   const unreadCount = chatOpen ? 0 : Math.max(0, chatMessages.length - lastSeenChatCount);
 
   const me = state.players.find((p) => p.id === state.myId);
-  const isMyTurn = !isCountingDown && !isDealing && state.currentTurnPlayerId === state.myId;
+  const isMyTurn = !isCountingDown && !isShuffling && !isDealing && state.currentTurnPlayerId === state.myId;
 
   // Auto-sort local player's hand: Blue -> Red -> Green -> Yellow -> Wild
   const sortedHand = useMemo(() => sortHand(state.hand), [state.hand]);
@@ -640,6 +655,7 @@ export const Table: React.FC<TableProps> = ({
 
   const showDrawPin =
     !isCountingDown &&
+    !isShuffling &&
     !isDealing &&
     isMyTurn &&
     !canPlayAny &&
@@ -725,7 +741,7 @@ export const Table: React.FC<TableProps> = ({
         key={p.id}
         player={p}
         displayCardCount={displayCount}
-        isTurn={!isCountingDown && !isDealing && state.currentTurnPlayerId === p.id}
+        isTurn={!isCountingDown && !isShuffling && !isDealing && state.currentTurnPlayerId === p.id}
         isCatchable={state.unoVulnerablePlayerId === p.id}
         isSkipped={skippedPlayerId === p.id}
         isUnoBurst={unoBurstPlayerId === p.id}
@@ -883,8 +899,21 @@ export const Table: React.FC<TableProps> = ({
               )}
             </div>
 
-            {/* 3D Stacked Draw Pile + Bouncing DRAW! Pin */}
+            {/* 3D Stacked Draw Pile + Shuffle Riffle + Bouncing DRAW! Pin */}
             <div className="relative flex flex-col items-center">
+              <AnimatePresence>
+                {isShuffling && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    className="absolute -top-9 z-30 px-2.5 py-0.5 rounded-full bg-slate-950/90 border border-cyan-300/70 text-cyan-200 font-display font-bold text-[10px] sm:text-xs tracking-wider shadow-lg whitespace-nowrap pointer-events-none"
+                  >
+                    SHUFFLING...
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
               <AnimatePresence>
                 {showDrawPin && (
                   <motion.div
@@ -906,33 +935,59 @@ export const Table: React.FC<TableProps> = ({
               </AnimatePresence>
 
               <div className="hidden sm:block absolute -inset-2.5 rounded-2xl bg-black/35 border border-amber-300/20 shadow-inner pointer-events-none" />
-              <motion.div
-                key={`deck_${shuffleKey}`}
-                animate={shuffleKey > 0 ? { rotate: [0, -6, 6, -4, 4, 0], scale: [1, 1.05, 1] } : undefined}
-                transition={{ duration: 0.45 }}
-                className="relative"
-              >
-                <div className="absolute top-1.5 left-1.5 opacity-60 pointer-events-none">
-                  <UnoCard faceDown size="md" />
+
+              {isShuffling ? (
+                <div className="relative flex items-center justify-center">
+                  <motion.div
+                    animate={{
+                      x: [0, -34, 0, -28, 0, -20, 0],
+                      rotate: [0, -10, 0, -8, 0, -6, 0],
+                    }}
+                    transition={{ duration: 1.05, ease: 'easeInOut' }}
+                    className="relative z-10"
+                  >
+                    <UnoCard faceDown size="md" />
+                  </motion.div>
+                  <motion.div
+                    animate={{
+                      x: [0, 34, 0, 28, 0, 20, 0],
+                      rotate: [0, 10, 0, 8, 0, 6, 0],
+                    }}
+                    transition={{ duration: 1.05, ease: 'easeInOut' }}
+                    className="absolute inset-0 z-20"
+                  >
+                    <UnoCard faceDown size="md" />
+                  </motion.div>
                 </div>
-                <motion.div whileTap={isMyTurn ? { scale: 0.94 } : undefined} className="relative">
-                  <UnoCard
-                    faceDown
-                    size="md"
-                    onClick={isMyTurn ? onDrawCard : undefined}
-                    className={
-                      showDrawPin || (isMyTurn && state.pendingDrawStack > 0)
-                        ? 'ring-4 ring-amber-300 shadow-[0_0_26px_rgba(251,191,36,0.9)] animate-pulse'
-                        : isMyTurn
-                        ? 'ring-2 ring-amber-200/70'
-                        : ''
-                    }
-                  />
-                  <span className="absolute -bottom-2 -right-2 px-2 py-0.5 rounded-full bg-slate-900 border border-white/35 text-[10px] sm:text-[11px] font-display font-bold text-white shadow pointer-events-none">
-                    {state.drawPileCount}
-                  </span>
+              ) : (
+                <motion.div
+                  key={`deck_${shuffleKey}`}
+                  animate={shuffleKey > 0 ? { rotate: [0, -6, 6, -4, 4, 0], scale: [1, 1.05, 1] } : undefined}
+                  transition={{ duration: 0.45 }}
+                  className="relative"
+                >
+                  <div className="absolute top-1.5 left-1.5 opacity-60 pointer-events-none">
+                    <UnoCard faceDown size="md" />
+                  </div>
+                  <motion.div whileTap={isMyTurn ? { scale: 0.94 } : undefined} className="relative">
+                    <UnoCard
+                      faceDown
+                      size="md"
+                      onClick={isMyTurn ? onDrawCard : undefined}
+                      className={
+                        showDrawPin || (isMyTurn && state.pendingDrawStack > 0)
+                          ? 'ring-4 ring-amber-300 shadow-[0_0_26px_rgba(251,191,36,0.9)] animate-pulse'
+                          : isMyTurn
+                          ? 'ring-2 ring-amber-200/70'
+                          : ''
+                      }
+                    />
+                    <span className="absolute -bottom-2 -right-2 px-2 py-0.5 rounded-full bg-slate-900 border border-white/35 text-[10px] sm:text-[11px] font-display font-bold text-white shadow pointer-events-none">
+                      {state.drawPileCount}
+                    </span>
+                  </motion.div>
                 </motion.div>
-              </motion.div>
+              )}
             </div>
 
             {/* Visible Thrown / Discard Pile */}
@@ -958,15 +1013,29 @@ export const Table: React.FC<TableProps> = ({
                         ? { scale: 1.24, y: 40, opacity: 0.4, rotate: (card.rotation || 0) - 10 }
                         : false
                     }
-                    animate={{
-                      scale: isTop ? 1.04 : 0.96,
-                      x: isPartOfStack ? stackFanPos * 12 : isTop ? 0 : card.offsetX || 0,
-                      y: isPartOfStack ? stackFanPos * -5 - 4 : isTop ? -3 : card.offsetY || 0,
-                      opacity: isTop || isPartOfStack ? 1 : 0.88,
-                      rotate: isPartOfStack ? stackFanPos * 8 : card.rotation || 0,
-                    }}
-                    transition={{ type: 'spring', stiffness: 350, damping: 22 }}
-                    style={{ zIndex: idx + 1 }}
+                    animate={
+                      isTop && winningThrowActive
+                        ? {
+                            scale: [1, 1.45, 1.38, 1.06],
+                            x: [0, -8, 8, -5, 5, 0],
+                            y: [0, -14, -10, -3],
+                            rotate: [0, -8, 8, card.rotation || 0],
+                            opacity: 1,
+                          }
+                        : {
+                            scale: isTop ? 1.04 : 0.96,
+                            x: isPartOfStack ? stackFanPos * 12 : isTop ? 0 : card.offsetX || 0,
+                            y: isPartOfStack ? stackFanPos * -5 - 4 : isTop ? -3 : card.offsetY || 0,
+                            opacity: isTop || isPartOfStack ? 1 : 0.88,
+                            rotate: isPartOfStack ? stackFanPos * 8 : card.rotation || 0,
+                          }
+                    }
+                    transition={
+                      isTop && winningThrowActive
+                        ? { duration: 0.75, ease: 'easeOut' }
+                        : { type: 'spring', stiffness: 350, damping: 22 }
+                    }
+                    style={{ zIndex: isTop && winningThrowActive ? 45 : idx + 1 }}
                     className="absolute inset-0 flex items-center justify-center pointer-events-none"
                   >
                     <UnoCard
@@ -1180,7 +1249,7 @@ export const Table: React.FC<TableProps> = ({
           <div className="flex items-end mx-auto">
             <AnimatePresence mode="popLayout">
               {visibleHand.map((card, idx) => {
-                const playable = !isCountingDown && !isDealing && isPlayableClient(card, state);
+                const playable = !isCountingDown && !isShuffling && !isDealing && isPlayableClient(card, state);
                 const mid = (visibleHand.length - 1) / 2;
                 const offset = idx - mid;
                 const angle = Math.max(-14, Math.min(14, offset * 1.8));
@@ -1210,7 +1279,7 @@ export const Table: React.FC<TableProps> = ({
                       card={card}
                       size="md"
                       playable={playable}
-                      dimmed={!isCountingDown && !isDealing && isMyTurn && !playable}
+                      dimmed={!isCountingDown && !isShuffling && !isDealing && isMyTurn && !playable}
                       sevenZeroActive={state.settings.sevenZero}
                       tiltEnabled={playable}
                       onClick={() => handleCardClick(card)}

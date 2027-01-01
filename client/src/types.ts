@@ -99,6 +99,7 @@ export interface ClientGameState {
   pendingSwapChoice: boolean;
   unoVulnerablePlayerId: string | null;
   countdownEndsAt: number | null;
+  shuffleEndsAt: number | null;
   dealingEndsAt: number | null;
   turnExpiresAt: number | null;
   matchExpiresAt: number | null;

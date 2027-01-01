@@ -45,6 +45,8 @@ export const App: React.FC = () => {
   const [skippedPlayerId, setSkippedPlayerId] = useState<string | null>(null);
   const [unoBurstPlayerId, setUnoBurstPlayerId] = useState<string | null>(null);
   const [confettiActive, setConfettiActive] = useState(false);
+  const [winningThrowActive, setWinningThrowActive] = useState(false);
+  const [showPostGame, setShowPostGame] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadProgress, setLoadProgress] = useState(15);
 
@@ -112,6 +114,8 @@ export const App: React.FC = () => {
       saveActiveRoom(nextState.roomCode);
       if (nextState.phase !== 'post_game') {
         setConfettiActive(false);
+        setWinningThrowActive(false);
+        setShowPostGame(false);
       }
     });
 
@@ -269,6 +273,17 @@ export const App: React.FC = () => {
         case 'game_over':
           soundEngine.playVictoryFanfare();
           setConfettiActive(true);
+          if (evt.winner.reason === 'empty_hand') {
+            setWinningThrowActive(true);
+            setShockwaveKey((k) => k + 1);
+            setShakeKey((k) => k + 1);
+            window.setTimeout(() => {
+              setWinningThrowActive(false);
+              setShowPostGame(true);
+            }, 1250);
+          } else {
+            setShowPostGame(true);
+          }
           break;
       }
     });
@@ -323,10 +338,13 @@ export const App: React.FC = () => {
     saveActiveRoom(null);
     setGameState(null);
     setConfettiActive(false);
+    setWinningThrowActive(false);
+    setShowPostGame(false);
     setChatMessages([]);
   };
 
-  const tableClass = `table-${tableTheme}`;
+  const isTablePhase = gameState && gameState.phase !== 'lobby';
+  const tableClass = isTablePhase ? 'table-custom-bg' : `table-${tableTheme}`;
 
   return (
     <motion.div
@@ -334,9 +352,18 @@ export const App: React.FC = () => {
       transition={{ duration: 0.35 }}
       className={`relative h-[100dvh] w-screen overflow-hidden ${tableClass}`}
     >
-      {/* Diagonal arcade mesh & subtle neon vignette (z-0 pointer-events-none, pure CSS) */}
-      <div className="absolute inset-0 z-0 arcade-mesh pointer-events-none" />
-      <div className="absolute inset-0 z-0 bg-[radial-gradient(circle_at_50%_45%,rgba(34,211,238,0.06)_0%,transparent_52%,rgba(0,0,0,0.58)_100%)] pointer-events-none" />
+      {/* Contrast & vignette overlay (z-0 pointer-events-none, pure CSS) */}
+      {isTablePhase ? (
+        <>
+          <div className="absolute inset-0 z-0 bg-black/20 pointer-events-none" />
+          <div className="absolute inset-0 z-0 bg-[radial-gradient(circle_at_50%_45%,transparent_38%,rgba(0,0,0,0.48)_100%)] pointer-events-none" />
+        </>
+      ) : (
+        <>
+          <div className="absolute inset-0 z-0 arcade-mesh pointer-events-none" />
+          <div className="absolute inset-0 z-0 bg-[radial-gradient(circle_at_50%_45%,rgba(34,211,238,0.06)_0%,transparent_52%,rgba(0,0,0,0.58)_100%)] pointer-events-none" />
+        </>
+      )}
 
       {/* Effects & Confetti */}
       <EffectsOverlay
@@ -389,6 +416,7 @@ export const App: React.FC = () => {
             lastActionPlayerId={lastActionPlayerId}
             skippedPlayerId={skippedPlayerId}
             unoBurstPlayerId={unoBurstPlayerId}
+            winningThrowActive={winningThrowActive}
             onPlayCard={(cardId, chosenColor?: CardColor, discardAll?: boolean) =>
               socket.emit('game:playCard', { cardId, chosenColor, discardAll })
             }
@@ -410,7 +438,7 @@ export const App: React.FC = () => {
           />
         )}
 
-        {gameState?.phase === 'post_game' && gameState.winner && (
+        {gameState?.phase === 'post_game' && gameState.winner && showPostGame && (
           <PostGame
             winner={gameState.winner}
             myId={gameState.myId}

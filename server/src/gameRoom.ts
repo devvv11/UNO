@@ -73,6 +73,7 @@ export class GameRoom {
   private unoVulnerablePlayerId: string | null = null;
 
   private countdownEndsAt: number | null = null;
+  private shuffleEndsAt: number | null = null;
   private dealingEndsAt: number | null = null;
   private turnExpiresAt: number | null = null;
   private matchExpiresAt: number | null = null;
@@ -317,25 +318,26 @@ export class GameRoom {
       this.advanceTurn(1);
     }
 
-    const COUNTDOWN_MS = 5000;
-    const stepMs = this.players.length > 5 ? 100 : 155;
-    const dealMs = this.players.length * 7 * stepMs + 450;
+    const COUNTDOWN_MS = 3000;
+    const SHUFFLE_MS = 1100;
+    const stepMs = this.players.length > 5 ? 100 : 140;
+    const dealMs = this.players.length * 7 * stepMs + 400;
 
     this.countdownEndsAt = Date.now() + COUNTDOWN_MS;
-    this.dealingEndsAt = this.countdownEndsAt + dealMs;
+    this.shuffleEndsAt = this.countdownEndsAt + SHUFFLE_MS;
+    this.dealingEndsAt = this.shuffleEndsAt + dealMs;
     this.turnExpiresAt = null;
     this.matchExpiresAt = null;
 
     this.countdownTimerHandle = setTimeout(() => {
       this.countdownTimerHandle = null;
-      this.countdownEndsAt = null;
       this.callbacks.onEffect(this, { type: 'deal', playerCount: this.players.length });
-      this.callbacks.onStateChange(this);
     }, COUNTDOWN_MS);
 
     this.dealCompleteTimerHandle = setTimeout(() => {
       this.dealCompleteTimerHandle = null;
       this.countdownEndsAt = null;
+      this.shuffleEndsAt = null;
       this.dealingEndsAt = null;
 
       if (this.settings.fast3MinTimer) {
@@ -347,7 +349,7 @@ export class GameRoom {
 
       this.scheduleTurnTimer();
       this.callbacks.onStateChange(this);
-    }, COUNTDOWN_MS + dealMs);
+    }, COUNTDOWN_MS + SHUFFLE_MS + dealMs);
 
     this.callbacks.onStateChange(this);
     return { ok: true };
@@ -1020,6 +1022,7 @@ export class GameRoom {
       pendingSwapChoice: this.pendingSwapChoice === playerId,
       unoVulnerablePlayerId: this.unoVulnerablePlayerId,
       countdownEndsAt: this.countdownEndsAt,
+      shuffleEndsAt: this.shuffleEndsAt,
       dealingEndsAt: this.dealingEndsAt,
       turnExpiresAt: this.turnExpiresAt,
       matchExpiresAt: this.matchExpiresAt,
