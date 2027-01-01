@@ -1,0 +1,376 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
+import {
+  CardColor,
+  ChatMessage,
+  ClientGameState,
+  GameEffectEvent,
+  ReactionEvent,
+  RoomSettings,
+  TableTheme,
+} from './types';
+import { getSavedRoom, getSessionToken, saveActiveRoom, socket } from './socket';
+import { soundEngine } from './utils/sounds';
+import { Lobby } from './components/Lobby';
+import { Table } from './components/Table';
+import { ActiveBanner, EffectsOverlay } from './components/Effects';
+import { PostGame } from './components/PostGame';
+
+function parseInviteCode(): string {
+  const match = window.location.pathname.match(/^\/join\/([A-Za-z0-9]{4,8})/i);
+  if (match) return match[1].toUpperCase();
+  const params = new URLSearchParams(window.location.search);
+  return (params.get('room') || '').toUpperCase();
+}
+
+export const App: React.FC = () => {
+  const [gameState, setGameState] = useState<ClientGameState | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [tableTheme, setTableTheme] = useState<TableTheme>(
+    () => (localStorage.getItem('uno_table_theme') as TableTheme) || 'royal'
+  );
+  const [muted, setMuted] = useState(() => soundEngine.isMuted());
+  const [reactions, setReactions] = useState<ReactionEvent[]>([]);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [banner, setBanner] = useState<ActiveBanner | null>(null);
+  const [shockwaveKey, setShockwaveKey] = useState(0);
+  const [shakeKey, setShakeKey] = useState(0);
+  const [confettiActive, setConfettiActive] = useState(false);
+
+  const initialCode = useRef(parseInviteCode());
+  const bannerTimer = useRef<number | null>(null);
+  const stateRef = useRef<ClientGameState | null>(null);
+  stateRef.current = gameState;
+
+  const showBanner = useCallback((b: Omit<ActiveBanner, 'id'>, duration = 1800) => {
+    if (bannerTimer.current) window.clearTimeout(bannerTimer.current);
+    setBanner({ ...b, id: `${Date.now()}_${Math.random()}` });
+    bannerTimer.current = window.setTimeout(() => {
+      setBanner(null);
+    }, duration);
+  }, []);
+
+  const changeTheme = (t: TableTheme) => {
+    setTableTheme(t);
+    localStorage.setItem('uno_table_theme', t);
+  };
+
+  const toggleMute = () => {
+    const next = !muted;
+    soundEngine.setMuted(next);
+    setMuted(next);
+  };
+
+  useEffect(() => {
+    const tryReconnect = () => {
+      const savedRoom = getSavedRoom();
+      if (savedRoom) {
+        socket.emit(
+          'room:reconnect',
+          { roomCode: savedRoom, sessionToken: getSessionToken() },
+          (res: { ok: boolean }) => {
+            if (!res?.ok) {
+              saveActiveRoom(null);
+            }
+          }
+        );
+      }
+    };
+
+    if (socket.connected) tryReconnect();
+    socket.on('connect', tryReconnect);
+
+    socket.on('room:state', (nextState: ClientGameState) => {
+      setGameState(nextState);
+      setError(null);
+      saveActiveRoom(nextState.roomCode);
+      if (nextState.phase !== 'post_game') {
+        setConfettiActive(false);
+      }
+    });
+
+    socket.on('room:error', (payload: { message: string }) => {
+      setError(payload.message);
+      setTimeout(() => setError(null), 3500);
+    });
+
+    socket.on('social:reaction', (evt: ReactionEvent) => {
+      setReactions((prev) => [...prev.filter((r) => r.playerId !== evt.playerId), evt]);
+    });
+
+    socket.on('social:chat', (msg: ChatMessage) => {
+      setChatMessages((prev) => [...prev.slice(-80), msg]);
+    });
+
+    socket.on('game:event', (evt: GameEffectEvent) => {
+      const players = stateRef.current?.players || [];
+      const nameOf = (id: string) => players.find((p) => p.id === id)?.name || 'Player';
+
+      switch (evt.type) {
+        case 'deal':
+          soundEngine.playShuffle();
+          break;
+        case 'card_played':
+          soundEngine.playCardSnap();
+          if (evt.card.value === 'draw2' || evt.card.value === 'wild4') {
+            soundEngine.playStackChime(evt.card.value === 'wild4' ? 4 : 2);
+            setShockwaveKey((k) => k + 1);
+            setShakeKey((k) => k + 1);
+          }
+          if (evt.jumpIn) {
+            showBanner({
+              kind: 'uno',
+              title: 'JUMP-IN!',
+              subtitle: `${nameOf(evt.playerId)} jumped in!`,
+              color: 'bg-gradient-to-r from-sky-500 to-indigo-600',
+            });
+          }
+          break;
+        case 'card_drawn':
+          soundEngine.playDrawThud();
+          break;
+        case 'skip':
+          soundEngine.playSkipBuzzer();
+          showBanner({
+            kind: 'skip',
+            title: 'SKIPPED!',
+            subtitle: `${nameOf(evt.targetPlayerId)} loses a turn`,
+            color: 'bg-gradient-to-r from-rose-600 to-red-700',
+          });
+          break;
+        case 'reverse':
+          soundEngine.playReverseSwoosh();
+          showBanner({
+            kind: 'reverse',
+            title: evt.actedAsSkip ? 'REVERSE (SKIP)!' : 'REVERSE!',
+            subtitle: evt.direction === 1 ? 'Direction: Clockwise' : 'Direction: Counter-CW',
+            color: 'bg-gradient-to-r from-indigo-500 to-purple-600',
+          });
+          break;
+        case 'draw_penalty':
+          soundEngine.playStackChime(evt.amount);
+          setShockwaveKey((k) => k + 1);
+          setShakeKey((k) => k + 1);
+          showBanner({
+            kind: 'penalty',
+            title: `+${evt.amount} CARDS!`,
+            subtitle: `${nameOf(evt.targetPlayerId)} draws ${evt.amount}`,
+            color: 'bg-gradient-to-r from-orange-500 to-red-600',
+          });
+          break;
+        case 'uno_called':
+          soundEngine.playUnoCall();
+          setShockwaveKey((k) => k + 1);
+          showBanner({
+            kind: 'uno',
+            title: 'UNO!',
+            subtitle: `${nameOf(evt.playerId)} has 1 card left!`,
+            color: 'bg-gradient-to-r from-red-500 via-amber-500 to-yellow-500',
+          });
+          break;
+        case 'uno_caught':
+          soundEngine.playCatchPenalty();
+          setShakeKey((k) => k + 1);
+          showBanner({
+            kind: 'catch',
+            title: 'CAUGHT! +2',
+            subtitle: `${nameOf(evt.byPlayerId)} caught ${nameOf(evt.targetPlayerId)}!`,
+            color: 'bg-gradient-to-r from-rose-600 to-pink-600',
+          });
+          break;
+        case 'challenge_result':
+          setShakeKey((k) => k + 1);
+          if (evt.wasIllegal) {
+            soundEngine.playUnoCall();
+            showBanner({
+              kind: 'challenge',
+              title: 'BLUFF CAUGHT!',
+              subtitle: `${nameOf(evt.offenderId)} draws +${evt.penaltyAmount}!`,
+              color: 'bg-gradient-to-r from-emerald-500 to-teal-600',
+            });
+          } else {
+            soundEngine.playCatchPenalty();
+            showBanner({
+              kind: 'challenge',
+              title: 'CHALLENGE FAILED!',
+              subtitle: `${nameOf(evt.challengerId)} draws +${evt.penaltyAmount}!`,
+              color: 'bg-gradient-to-r from-rose-600 to-red-700',
+            });
+          }
+          break;
+        case 'deck_reshuffled':
+          soundEngine.playShuffle();
+          showBanner({
+            kind: 'reshuffle',
+            title: 'DECK RESHUFFLED',
+            color: 'bg-gradient-to-r from-slate-700 to-slate-800',
+          });
+          break;
+        case 'swap_hands':
+          soundEngine.playReverseSwoosh();
+          showBanner({
+            kind: 'swap',
+            title: 'HANDS SWAPPED!',
+            subtitle: `${nameOf(evt.playerAId)} ⇄ ${nameOf(evt.playerBId)}`,
+            color: 'bg-gradient-to-r from-sky-500 to-cyan-600',
+          });
+          break;
+        case 'rotate_hands':
+          soundEngine.playReverseSwoosh();
+          showBanner({
+            kind: 'rotate',
+            title: 'ALL HANDS ROTATED!',
+            color: 'bg-gradient-to-r from-violet-500 to-fuchsia-600',
+          });
+          break;
+        case 'game_over':
+          soundEngine.playVictoryFanfare();
+          setConfettiActive(true);
+          break;
+      }
+    });
+
+    return () => {
+      socket.off('connect', tryReconnect);
+      socket.off('room:state');
+      socket.off('room:error');
+      socket.off('social:reaction');
+      socket.off('social:chat');
+      socket.off('game:event');
+    };
+  }, [showBanner]);
+
+  const handleCreateRoom = (playerName: string, avatar: string, avatarColor: string) => {
+    socket.emit(
+      'room:create',
+      { playerName, avatar, avatarColor, sessionToken: getSessionToken() },
+      (res: { ok: boolean; error?: string; roomCode?: string }) => {
+        if (!res.ok) {
+          setError(res.error || 'Failed to create room');
+        } else if (res.roomCode) {
+          saveActiveRoom(res.roomCode);
+          setChatMessages([]);
+        }
+      }
+    );
+  };
+
+  const handleJoinRoom = (
+    roomCode: string,
+    playerName: string,
+    avatar: string,
+    avatarColor: string
+  ) => {
+    socket.emit(
+      'room:join',
+      { roomCode, playerName, avatar, avatarColor, sessionToken: getSessionToken() },
+      (res: { ok: boolean; error?: string; roomCode?: string }) => {
+        if (!res.ok) {
+          setError(res.error || 'Failed to join room');
+        } else if (res.roomCode) {
+          saveActiveRoom(res.roomCode);
+          setChatMessages([]);
+        }
+      }
+    );
+  };
+
+  const handleLeave = () => {
+    socket.emit('room:leave');
+    saveActiveRoom(null);
+    setGameState(null);
+    setConfettiActive(false);
+    setChatMessages([]);
+  };
+
+  const tableClass = `table-${tableTheme}`;
+
+  return (
+    <motion.div
+      key={`arena_${shakeKey}`}
+      animate={shakeKey > 0 ? { x: [0, -8, 8, -5, 5, 0], y: [0, 4, -4, 2, -2, 0] } : undefined}
+      transition={{ duration: 0.35 }}
+      className={`relative h-screen w-screen overflow-hidden ${tableClass}`}
+    >
+      {/* Felt noise & radial vignette */}
+      <div className="absolute inset-0 felt-noise pointer-events-none" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_40%,rgba(0,0,0,0.55)_100%)] pointer-events-none" />
+
+      {/* Subtle floating bokeh lights */}
+      <div className="absolute top-12 left-16 w-40 h-40 rounded-full bg-white/10 blur-3xl animate-bokeh pointer-events-none" />
+      <div
+        className="absolute bottom-20 right-16 w-52 h-52 rounded-full bg-amber-300/10 blur-3xl animate-bokeh pointer-events-none"
+        style={{ animationDelay: '2.5s' }}
+      />
+
+      {/* Effects & Confetti */}
+      <EffectsOverlay
+        banner={banner}
+        shockwaveKey={shockwaveKey}
+        confettiActive={confettiActive}
+      />
+
+      {/* Main View */}
+      <div className="relative z-10 h-full w-full">
+        {!gameState || gameState.phase === 'lobby' ? (
+          <Lobby
+            state={gameState}
+            initialRoomCode={initialCode.current}
+            tableTheme={tableTheme}
+            onChangeTheme={changeTheme}
+            onCreateRoom={handleCreateRoom}
+            onJoinRoom={handleJoinRoom}
+            onUpdateSettings={(patch: Partial<RoomSettings>) =>
+              socket.emit('room:updateSettings', { settings: patch })
+            }
+            onSwapSeat={() => socket.emit('room:swapSeat')}
+            onStartGame={() =>
+              socket.emit('game:start', (res: { ok: boolean; error?: string }) => {
+                if (res && !res.ok && res.error) setError(res.error);
+              })
+            }
+            onLeaveRoom={handleLeave}
+            error={error}
+          />
+        ) : (
+          <Table
+            state={gameState}
+            tableTheme={tableTheme}
+            onChangeTheme={changeTheme}
+            muted={muted}
+            onToggleMute={toggleMute}
+            reactions={reactions}
+            chatMessages={chatMessages}
+            onPlayCard={(cardId, chosenColor?: CardColor, discardAll?: boolean) =>
+              socket.emit('game:playCard', { cardId, chosenColor, discardAll })
+            }
+            onDrawCard={() => socket.emit('game:drawCard')}
+            onPlayDrawnCard={(play, chosenColor) =>
+              socket.emit('game:playDrawnCard', { play, chosenColor })
+            }
+            onCallUno={() => socket.emit('game:callUno')}
+            onCatchUno={(targetPlayerId) => socket.emit('game:catchUno', { targetPlayerId })}
+            onRespondChallenge={(challenge) =>
+              socket.emit('game:respondChallenge', { challenge })
+            }
+            onChooseSwapTarget={(targetPlayerId) =>
+              socket.emit('game:chooseSwapTarget', { targetPlayerId })
+            }
+            onSendReaction={(content) => socket.emit('social:reaction', { content })}
+            onSendChat={(message) => socket.emit('social:chat', { message })}
+            onLeave={handleLeave}
+          />
+        )}
+
+        {gameState?.phase === 'post_game' && gameState.winner && (
+          <PostGame
+            winner={gameState.winner}
+            myId={gameState.myId}
+            onRematch={() => socket.emit('game:rematch')}
+            onLeave={handleLeave}
+          />
+        )}
+      </div>
+    </motion.div>
+  );
+};

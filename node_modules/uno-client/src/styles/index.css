@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .font-display {
+    font-family: 'Fredoka', 'Plus Jakarta Sans', sans-serif;
+  }
+}
+
+/* Felt & Arcade Table Textures */
+.table-royal {
+  background: radial-gradient(ellipse at 50% 45%, #2563eb 0%, #1d4ed8 38%, #1e3a8a 72%, #0f172a 100%);
+}
+
+.table-teal {
+  background: radial-gradient(ellipse at 50% 45%, #0d9488 0%, #0f766e 38%, #115e59 72%, #042f2e 100%);
+}
+
+.table-emerald {
+  background: radial-gradient(ellipse at 50% 45%, #16a34a 0%, #15803d 38%, #166534 72%, #052e16 100%);
+}
+
+.table-mahogany {
+  background: radial-gradient(ellipse at 50% 45%, #7c2d12 0%, #5c1d0c 40%, #3b1106 75%, #1a0703 100%);
+}
+
+.felt-noise {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 0);
+  background-size: 16px 16px;
+}
+
+/* Card 3D & Gloss */
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+.card-gloss {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.36) 0%,
+    rgba(255, 255, 255, 0.08) 38%,
+    rgba(255, 255, 255, 0) 60%,
+    rgba(0, 0, 0, 0.14) 100%
+  );
+}
+
+.card-back-pattern {
+  background-color: #111827;
+  background-image:
+    radial-gradient(circle at 50% 50%, rgba(239, 68, 68, 0.22) 0%, transparent 65%),
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.04) 0px,
+      rgba(255, 255, 255, 0.04) 2px,
+      transparent 2px,
+      transparent 8px
+    );
+}
+
+/* Floating bokeh */
+@keyframes floatBokeh {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translateY(-18px) scale(1.12);
+    opacity: 0.45;
+  }
+}
+
+.animate-bokeh {
+  animation: floatBokeh 7s ease-in-out infinite;
+}
+
+/* Hide scrollbars cleanly */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
